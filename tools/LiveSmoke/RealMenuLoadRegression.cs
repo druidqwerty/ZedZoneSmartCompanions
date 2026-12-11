@@ -448,6 +448,7 @@ namespace ZedZone.SmartCompanions.LiveSmoke
                         throw new Exception("Player input became blocked during 2.0s post-load world soak!");
                     if (stageElapsed >= 2.0f)
                     {
+                        VerifyLiveGamepadNonInterference();
                         _screenshotPath = Path.Combine(LiveSmokePlugin.Lab, "real-menu-load.png");
                         if (File.Exists(_screenshotPath))
                             File.Delete(_screenshotPath);
@@ -469,6 +470,94 @@ namespace ZedZone.SmartCompanions.LiveSmoke
                     if (stageElapsed > 5.0f)
                         throw new Exception("Timed out waiting for real-menu-load.png (> 10 KB) to flush to disk.");
                     break;
+            }
+        }
+
+        private static void VerifyLiveGamepadNonInterference()
+        {
+            var ci = CharacterInput.instance;
+            if (!Il2CppSafe.IsAliveUnity(ci))
+                throw new Exception("RealMenuLoad Gamepad check: CharacterInput.instance is null.");
+
+            bool anyBlocking = ci.anyBlockingPanelOpen;
+            bool anyBlockingNoConsole = ci.anyBlockingPanelOpenExceptConsole;
+            bool stopAll = ci.stopAllInput;
+            bool charFlag = ci.characterInputFlag;
+            LiveSmokePlugin.Logger.LogInfo(
+                $"[RealMenuLoad] Live CharacterInput state: anyBlocking={anyBlocking}, anyBlockingNoConsole={anyBlockingNoConsole}, stopAllInput={stopAll}, characterInputFlag={charFlag}.");
+            if (anyBlocking || !charFlag)
+                throw new Exception($"RealMenuLoad Gamepad check: unexpected native input lock in live Gaming (anyBlocking={anyBlocking}, charFlag={charFlag}).");
+
+            var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            var badgeRectField = typeof(SmartCompanionsUI).GetField("_currentHudBadgeRect", flags);
+            var mousePendingField = typeof(SmartCompanionsInput).GetField("_mouseReleasePending", flags);
+            var modalPendingField = typeof(SmartCompanionsInput).GetField("_modalReleasePending", flags);
+            if (badgeRectField == null || mousePendingField == null || modalPendingField == null)
+                throw new Exception("RealMenuLoad Gamepad check: missing reflection fields.");
+
+            bool origUsingController = GameInputManager.isUsingController;
+            float origKbmTime = GameInputManager.lastKeyboardMouseActivityTime;
+            int origSynthFrame = GamepadMouseSimulator.lastSyntheticEventFrame;
+            bool origCursorVisible = Cursor.visible;
+            CursorLockMode origCursorLock = Cursor.lockState;
+            bool origShowMain = SmartCompanionsUI.ShowMainWindow;
+            bool origShowBadge = CompanionConfigStore.ShowHudBadge;
+            Rect origBadgeRect = (Rect)badgeRectField.GetValue(null);
+
+            try
+            {
+                CompanionConfigStore.ShowHudBadge = true;
+                SmartCompanionsUI.ShowMainWindow = false;
+                badgeRectField.SetValue(null, new Rect(-100000f, -100000f, 200000f, 200000f));
+
+                GameInputManager.isUsingController = true;
+                GameInputManager.lastKeyboardMouseActivityTime = -99f;
+                GamepadMouseSimulator.lastSyntheticEventFrame = 0;
+                Cursor.visible = false;
+                Cursor.lockState = CursorLockMode.None;
+                mousePendingField.SetValue(null, false);
+                modalPendingField.SetValue(null, false);
+
+                SmartCompanionsInput.TickCursorGuard();
+                SmartCompanionsInput.ForceRestoreOsCursorFromUi();
+                SmartCompanionsInput.NotifyUiInteractionOrClose(closedOrCollapsed: true);
+                SmartCompanionsInput.OnFocusRegained();
+
+                if (!GameInputManager.isUsingController)
+                    throw new Exception("RealMenuLoad Gamepad FAIL: SmartCompanionsInput flipped isUsingController to false!");
+                if (!Mathf.Approximately(GameInputManager.lastKeyboardMouseActivityTime, -99f))
+                    throw new Exception("RealMenuLoad Gamepad FAIL: SmartCompanionsInput overwrote lastKeyboardMouseActivityTime!");
+                if (Cursor.visible)
+                    throw new Exception("RealMenuLoad Gamepad FAIL: SmartCompanionsInput forced Cursor.visible=true in gamepad mode!");
+                if (!SmartCompanionsInput.IsGamepadWorldAimActive())
+                    throw new Exception("RealMenuLoad Gamepad FAIL: IsGamepadWorldAimActive returned false in live Gaming!");
+                if (SmartCompanionsUI.IsPointerOverOverlay(new Vector2(100f, 20f)) || SmartCompanionsInput.BlockPlayerMouse)
+                    throw new Exception("RealMenuLoad Gamepad FAIL: HUD badge blocked aim/fire in live gamepad gameplay!");
+
+                GameInputManager.isUsingController = false;
+                SmartCompanionsInput.TickCursorGuard();
+                if (!Cursor.visible)
+                    throw new Exception("RealMenuLoad Gamepad FAIL: Cursor.visible did not restore after native Gamepad->KB/M switch!");
+                if (!Mathf.Approximately(GameInputManager.lastKeyboardMouseActivityTime, -99f))
+                    throw new Exception("RealMenuLoad Gamepad FAIL: TickCursorGuard wrote lastKeyboardMouseActivityTime!");
+                if (!SmartCompanionsUI.IsPointerOverOverlay(new Vector2(100f, 20f)) || !SmartCompanionsInput.BlockPlayerMouse)
+                    throw new Exception("RealMenuLoad Gamepad FAIL: HUD badge hover/mouse guard broken after KB/M switch!");
+
+                LiveSmokePlugin.Logger.LogInfo(
+                    "[RealMenuLoad] PASS v3.2.4 Live Gamepad non-interference on real Gaming CharacterInput (isUsingController preserved, Cursor.visible untouched, world aim unobstructed, Gamepad->KB/M cursor restore verified).");
+            }
+            finally
+            {
+                mousePendingField.SetValue(null, false);
+                modalPendingField.SetValue(null, false);
+                badgeRectField.SetValue(null, origBadgeRect);
+                CompanionConfigStore.ShowHudBadge = origShowBadge;
+                SmartCompanionsUI.ShowMainWindow = origShowMain;
+                GamepadMouseSimulator.lastSyntheticEventFrame = origSynthFrame;
+                GameInputManager.isUsingController = origUsingController;
+                GameInputManager.lastKeyboardMouseActivityTime = origKbmTime;
+                Cursor.visible = origCursorVisible;
+                Cursor.lockState = origCursorLock;
             }
         }
     }

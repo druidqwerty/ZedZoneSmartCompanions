@@ -161,8 +161,97 @@ namespace ZedZone.SmartCompanions.LiveSmoke
             // (h) Live BatteryCharger charge-fraction & native Combustible fuel regression (charcoal & vehicle battery fixes)
             RunLiveIndustryBatteryAndFuelCheck();
 
+            // (i) Live v3.2.4 Gamepad / Controller input non-interference on real Gaming CharacterInput.instance
+            RunLiveGamepadNonInterferenceCheck();
+
             // (a) Prepare equipped backpack + sharedInventoryData material unload check
             return SetupBackpackAndSharedUnloadTest(now);
+        }
+
+        private static void RunLiveGamepadNonInterferenceCheck()
+        {
+            var ci = CharacterInput.instance;
+            if (!Il2CppSafe.IsAliveUnity(ci))
+                throw new Exception("BLOCKED [V312Live(i)]: CharacterInput.instance is null in live Gaming world.");
+            bool anyBlocking = ci.anyBlockingPanelOpen;
+            bool charFlag = ci.characterInputFlag;
+            LiveSmokePlugin.Logger.LogInfo(
+                $"[V312Live(i)] Live CharacterInput state: anyBlocking={anyBlocking}, stopAll={ci.stopAllInput}, charFlag={charFlag}.");
+
+            var badgeRectField = typeof(SmartCompanionsUI).GetField("_currentHudBadgeRect", StaticAny);
+            var mousePendingField = typeof(SmartCompanionsInput).GetField("_mouseReleasePending", StaticAny);
+            var modalPendingField = typeof(SmartCompanionsInput).GetField("_modalReleasePending", StaticAny);
+            if (badgeRectField == null || mousePendingField == null || modalPendingField == null)
+                throw new Exception("FAIL [V312Live(i)]: missing reflection fields for gamepad live check.");
+
+            bool origUsingController = GameInputManager.isUsingController;
+            float origKbmTime = GameInputManager.lastKeyboardMouseActivityTime;
+            int origSynthFrame = GamepadMouseSimulator.lastSyntheticEventFrame;
+            bool origCursorVisible = Cursor.visible;
+            CursorLockMode origCursorLock = Cursor.lockState;
+            bool origShowMain = SmartCompanionsUI.ShowMainWindow;
+            bool origShowBadge = CompanionConfigStore.ShowHudBadge;
+            Rect origBadgeRect = (Rect)badgeRectField.GetValue(null);
+
+            try
+            {
+                CompanionConfigStore.ShowHudBadge = true;
+                SmartCompanionsUI.ShowMainWindow = false;
+                badgeRectField.SetValue(null, new Rect(-100000f, -100000f, 200000f, 200000f));
+
+                GameInputManager.isUsingController = true;
+                GameInputManager.lastKeyboardMouseActivityTime = -99f;
+                GamepadMouseSimulator.lastSyntheticEventFrame = 0;
+                Cursor.visible = false;
+                Cursor.lockState = CursorLockMode.None;
+                mousePendingField.SetValue(null, false);
+                modalPendingField.SetValue(null, false);
+
+                SmartCompanionsInput.TickCursorGuard();
+                SmartCompanionsInput.ForceRestoreOsCursorFromUi();
+                SmartCompanionsInput.NotifyUiInteractionOrClose(closedOrCollapsed: true);
+                SmartCompanionsInput.OnFocusRegained();
+
+                if (!GameInputManager.isUsingController)
+                    throw new Exception("FAIL [V312Live(i)]: SmartCompanionsInput flipped GameInputManager.isUsingController to false!");
+                if (!Mathf.Approximately(GameInputManager.lastKeyboardMouseActivityTime, -99f))
+                    throw new Exception("FAIL [V312Live(i)]: SmartCompanionsInput overwrote lastKeyboardMouseActivityTime!");
+                if (Cursor.visible)
+                    throw new Exception("FAIL [V312Live(i)]: SmartCompanionsInput forced Cursor.visible=true in live gamepad mode!");
+                if (!anyBlocking)
+                {
+                    if (!SmartCompanionsInput.IsGamepadWorldAimActive())
+                        throw new Exception("FAIL [V312Live(i)]: IsGamepadWorldAimActive returned false on live Gaming CharacterInput!");
+                    if (SmartCompanionsUI.IsPointerOverOverlay(new Vector2(100f, 20f)) || SmartCompanionsInput.BlockPlayerMouse)
+                        throw new Exception("FAIL [V312Live(i)]: HUD badge captured aim/fire during live gamepad gameplay!");
+                }
+
+                // Native transition Gamepad -> KB/M restores OS cursor and HUD badge mouse guard
+                GameInputManager.isUsingController = false;
+                SmartCompanionsInput.TickCursorGuard();
+                if (!Cursor.visible)
+                    throw new Exception("FAIL [V312Live(i)]: Cursor.visible did not restore after native gamepad->KB/M transition!");
+                if (!Mathf.Approximately(GameInputManager.lastKeyboardMouseActivityTime, -99f))
+                    throw new Exception("FAIL [V312Live(i)]: TickCursorGuard modified lastKeyboardMouseActivityTime during KB/M transition!");
+                if (!SmartCompanionsUI.IsPointerOverOverlay(new Vector2(100f, 20f)) || !SmartCompanionsInput.BlockPlayerMouse)
+                    throw new Exception("FAIL [V312Live(i)]: HUD badge hover/mouse guard broken after KB/M transition!");
+
+                LiveSmokePlugin.Logger.LogInfo(
+                    $"[V312Live] PASS (i) v3.2.4 Gamepad non-interference (isUsingController preserved, Cursor.visible untouched, anyBlocking={anyBlocking}, native Gamepad->KB/M cursor restore verified).");
+            }
+            finally
+            {
+                mousePendingField.SetValue(null, false);
+                modalPendingField.SetValue(null, false);
+                badgeRectField.SetValue(null, origBadgeRect);
+                CompanionConfigStore.ShowHudBadge = origShowBadge;
+                SmartCompanionsUI.ShowMainWindow = origShowMain;
+                GamepadMouseSimulator.lastSyntheticEventFrame = origSynthFrame;
+                GameInputManager.isUsingController = origUsingController;
+                GameInputManager.lastKeyboardMouseActivityTime = origKbmTime;
+                Cursor.visible = origCursorVisible;
+                Cursor.lockState = origCursorLock;
+            }
         }
 
         private static void RunLiveIndustryBatteryAndFuelCheck()

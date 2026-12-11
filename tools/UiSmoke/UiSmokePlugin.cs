@@ -66,6 +66,7 @@ namespace ZedZone.SmartCompanions.UiSmoke
 
         private void Update()
         {
+            Application.runInBackground = true;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             try

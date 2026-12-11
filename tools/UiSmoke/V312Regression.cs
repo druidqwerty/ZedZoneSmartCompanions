@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using HarmonyLib;
 using UnityEngine;
 
 namespace ZedZone.SmartCompanions.UiSmoke
@@ -19,6 +20,13 @@ namespace ZedZone.SmartCompanions.UiSmoke
     internal static class V312Regression
     {
         private const BindingFlags StaticAny = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private static bool _overrideBlockingPanelValue;
+
+        private static bool OverrideAnyBlockingPanelOpenPrefix(ref bool __result)
+        {
+            __result = _overrideBlockingPanelValue;
+            return false;
+        }
 
         private static void Assert(bool cond, string msg)
         {
@@ -43,8 +51,8 @@ namespace ZedZone.SmartCompanions.UiSmoke
 
             try
             {
-                Assert(SmartCompanionsPlugin.PluginVersion == "3.2.3",
-                    "Expected SmartCompanionsPlugin.PluginVersion == 3.2.3, got " + SmartCompanionsPlugin.PluginVersion);
+                Assert(SmartCompanionsPlugin.PluginVersion == "3.2.4",
+                    "Expected SmartCompanionsPlugin.PluginVersion == 3.2.4, got " + SmartCompanionsPlugin.PluginVersion);
 
                 var st = CompanionConfigStore.GetOrCreateCompanion(npcGuid, "V312Tester");
                 st.RosterMode = CompanionRosterMode.ActiveSquad;
@@ -537,6 +545,193 @@ namespace ZedZone.SmartCompanions.UiSmoke
                     EventLogRecorder.SetEnabled(origLogEnabled, "uismoke_restore");
                     if (!origLogEnabled)
                         EventLogRecorder.ClearLogFile();
+                }
+                // (k) 3.2.4 Gamepad / Controller input non-interference & native KB/M transition
+                {
+                    bool origUsingController = GameInputManager.isUsingController;
+                    float origKbmTime = GameInputManager.lastKeyboardMouseActivityTime;
+                    int origSynthFrame = GamepadMouseSimulator.lastSyntheticEventFrame;
+                    bool origCursorVisible = Cursor.visible;
+                    CursorLockMode origCursorLock = Cursor.lockState;
+                    bool origShowMain = SmartCompanionsUI.ShowMainWindow;
+                    bool origShowBadge = CompanionConfigStore.ShowHudBadge;
+                    var badgeRectField = typeof(SmartCompanionsUI).GetField("_currentHudBadgeRect", StaticAny);
+                    Assert(badgeRectField != null, "Missing SmartCompanionsUI._currentHudBadgeRect reflection field");
+                    Rect origBadgeRect = (Rect)badgeRectField.GetValue(null);
+                    var origCi = CharacterInput.instance;
+                    GameObject tempCiGo = null;
+                    try
+                    {
+                        UiSmokePlugin.AllowMenuFixtureUiRender = true;
+                        CompanionConfigStore.ShowHudBadge = true;
+                        badgeRectField.SetValue(null, new Rect(-100000f, -100000f, 200000f, 200000f));
+
+                        // 1. Active gamepad mode: hovering/warping cursor over HUD badge, calling guard/focus/UI close
+                        //    must NEVER flip isUsingController to false, touch lastKeyboardMouseActivityTime, or show OS cursor.
+                        GameInputManager.isUsingController = true;
+                        GameInputManager.lastKeyboardMouseActivityTime = -99f;
+                        GamepadMouseSimulator.lastSyntheticEventFrame = 0;
+                        Cursor.visible = false;
+                        Cursor.lockState = CursorLockMode.None;
+                        SmartCompanionsUI.ShowMainWindow = false;
+
+                        SmartCompanionsInput.TickCursorGuard();
+                        SmartCompanionsInput.ForceRestoreOsCursorFromUi();
+                        SmartCompanionsInput.NotifyUiInteractionOrClose(closedOrCollapsed: true);
+                        SmartCompanionsInput.OnFocusRegained();
+
+                        Assert(GameInputManager.isUsingController,
+                            "Gamepad regression: SmartCompanionsInput flipped GameInputManager.isUsingController to false while gamepad active!");
+                        Assert(Mathf.Approximately(GameInputManager.lastKeyboardMouseActivityTime, -99f),
+                            $"Gamepad regression: SmartCompanionsInput overwrote lastKeyboardMouseActivityTime ({GameInputManager.lastKeyboardMouseActivityTime})!");
+                        Assert(!Cursor.visible,
+                            "Gamepad regression: SmartCompanionsInput forced Cursor.visible=true during gamepad mode!");
+
+                        // 2. Active gamepad mode with F8 open & synthetic GamepadMouseSimulator frame:
+                        //    opening/interacting/closing F8 must preserve gamepad state and hidden OS cursor.
+                        GamepadMouseSimulator.lastSyntheticEventFrame = Time.frameCount;
+                        SmartCompanionsUI.ShowMainWindow = true;
+                        SmartCompanionsInput.TickCursorGuard();
+                        SmartCompanionsInput.ForceRestoreOsCursorFromUi();
+                        SmartCompanionsUI.ShowMainWindow = false;
+                        SmartCompanionsInput.TickCursorGuard();
+
+                        Assert(GameInputManager.isUsingController,
+                            "Gamepad regression: F8 open/close flipped GameInputManager.isUsingController to false!");
+                        Assert(Mathf.Approximately(GameInputManager.lastKeyboardMouseActivityTime, -99f),
+                            "Gamepad regression: F8 open/close overwrote lastKeyboardMouseActivityTime!");
+                        Assert(!Cursor.visible,
+                            "Gamepad regression: F8 open/close forced Cursor.visible=true during gamepad mode!");
+
+                        // 3. Synthetic gamepad mouse event frame guard even if isUsingController momentarily false
+                        GameInputManager.isUsingController = false;
+                        GamepadMouseSimulator.lastSyntheticEventFrame = Time.frameCount;
+                        Cursor.visible = false;
+                        SmartCompanionsInput.TickCursorGuard();
+                        SmartCompanionsInput.ForceRestoreOsCursorFromUi();
+                        SmartCompanionsInput.NotifyUiInteractionOrClose(closedOrCollapsed: false);
+                        Assert(!Cursor.visible,
+                            "Gamepad regression: synthetic gamepad mouse frame still forced Cursor.visible=true!");
+
+                        // 4. Genuine native Gamepad -> KB/M transition preserved across synthetic frame window
+                        //    restores OS cursor once the +2 synthetic window expires, without writing lastKeyboardMouseActivityTime.
+                        GamepadMouseSimulator.lastSyntheticEventFrame = 0;
+                        GameInputManager.isUsingController = true;
+                        Cursor.visible = false;
+                        SmartCompanionsInput.TickCursorGuard(); // latches _wasUsingController = true
+                        GameInputManager.isUsingController = false; // native GameInputManager switches to KB/M
+                        GamepadMouseSimulator.lastSyntheticEventFrame = Time.frameCount; // still inside synthetic window
+                        SmartCompanionsInput.TickCursorGuard(); // must preserve _wasUsingController and keep cursor hidden
+                        Assert(!Cursor.visible,
+                            "Gamepad transition regression: cursor restored prematurely during synthetic window!");
+                        GamepadMouseSimulator.lastSyntheticEventFrame = 0; // synthetic window expired
+                        SmartCompanionsInput.TickCursorGuard();
+                        Assert(Cursor.visible,
+                            "KB/M transition regression: Cursor.visible did not restore after synthetic window expired!");
+                        Assert(Mathf.Approximately(GameInputManager.lastKeyboardMouseActivityTime, -99f),
+                            "KB/M transition regression: TickCursorGuard must not write lastKeyboardMouseActivityTime!");
+
+                        // 4b. Gamepad -> KB/M transition while F8 is already open & Cursor.visible already true
+                        //     must still schedule cursor refresh frames & lock-mode restore.
+                        var refreshField = typeof(SmartCompanionsInput).GetField("_cursorRefreshFramesRemaining", StaticAny);
+                        Assert(refreshField != null, "Missing SmartCompanionsInput._cursorRefreshFramesRemaining reflection field");
+                        SmartCompanionsUI.ShowMainWindow = true;
+                        GameInputManager.isUsingController = true;
+                        SmartCompanionsInput.TickCursorGuard();
+                        Assert((int)refreshField.GetValue(null) == 0,
+                            "Gamepad regression: _cursorRefreshFramesRemaining was not cleared in gamepad mode!");
+                        GameInputManager.isUsingController = false;
+                        Cursor.visible = true;
+                        Cursor.lockState = CursorLockMode.None;
+                        SmartCompanionsInput.TickCursorGuard();
+                        Assert((int)refreshField.GetValue(null) >= 1,
+                            "KB/M transition regression: Gamepad->KB/M with open F8 did not schedule cursor refresh frames!");
+
+                        // 4c. KB/M OnFocusRegained and F8 close restore Cursor.visible
+                        Cursor.visible = false;
+                        SmartCompanionsInput.OnFocusRegained();
+                        Assert(Cursor.visible, "KB/M regression: OnFocusRegained did not restore Cursor.visible!");
+                        Cursor.visible = false;
+                        SmartCompanionsUI.ShowMainWindow = false;
+                        Assert(Cursor.visible, "KB/M regression: closing F8 did not restore Cursor.visible!");
+
+                        // 5. Gamepad gameplay aim over HUD badge must not report IsPointerOverOverlay or BlockPlayerMouse,
+                        //    while blocking UI panels (e.g. inventory) and KB/M still allow overlay interaction.
+                        var mousePendingField = typeof(SmartCompanionsInput).GetField("_mouseReleasePending", StaticAny);
+                        var modalPendingField = typeof(SmartCompanionsInput).GetField("_modalReleasePending", StaticAny);
+                        Assert(mousePendingField != null && modalPendingField != null, "Missing capture pending reflection fields");
+                        var blockingGetter = AccessTools.PropertyGetter(typeof(CharacterInput), "anyBlockingPanelOpen");
+                        Assert(blockingGetter != null, "Missing CharacterInput.anyBlockingPanelOpen getter");
+                        tempCiGo = new GameObject("V324DummyCharInput");
+                        tempCiGo.SetActive(false);
+                        var tempCi = tempCiGo.AddComponent<CharacterInput>();
+                        tempCi.characterController = null;
+                        CharacterInput.instance = tempCi;
+                        Vector2 testPos = new Vector2(100f, 20f);
+                        SmartCompanionsUI.ShowMainWindow = false;
+                        var blockingProbe = new Harmony("zedzone.smartcompanions.uismoke.v324blocking");
+                        try
+                        {
+                            blockingProbe.Patch(blockingGetter,
+                                prefix: new HarmonyMethod(typeof(V312Regression).GetMethod(nameof(OverrideAnyBlockingPanelOpenPrefix), StaticAny)));
+
+                            // 5a. Gamepad + no blocking panel (world gameplay/aiming): HUD badge must NOT capture aim/fire
+                            _overrideBlockingPanelValue = false;
+                            GameInputManager.isUsingController = true;
+                            mousePendingField.SetValue(null, false);
+                            modalPendingField.SetValue(null, false);
+                            Assert(SmartCompanionsInput.IsGamepadWorldAimActive(),
+                                "Gamepad aim regression: IsGamepadWorldAimActive returned false during world gameplay!");
+                            Assert(!SmartCompanionsUI.IsPointerOverOverlay(testPos),
+                                "Gamepad aim regression: IsPointerOverOverlay captured HUD badge during active gamepad gameplay!");
+                            Assert(!SmartCompanionsInput.BlockPlayerMouse,
+                                "Gamepad aim regression: BlockPlayerMouse blocked weapon fire while aiming over HUD badge!");
+
+                            // 5b. Gamepad + blocking panel open (e.g. inventory/chest UI): virtual cursor CAN interact with HUD badge
+                            _overrideBlockingPanelValue = true;
+                            GameInputManager.isUsingController = true;
+                            mousePendingField.SetValue(null, false);
+                            modalPendingField.SetValue(null, false);
+                            Assert(!SmartCompanionsInput.IsGamepadWorldAimActive(),
+                                "Gamepad UI regression: IsGamepadWorldAimActive remained true while a blocking UI panel was open!");
+                            Assert(SmartCompanionsUI.IsPointerOverOverlay(testPos),
+                                "Gamepad UI regression: IsPointerOverOverlay failed to detect HUD badge while a UI panel was open!");
+                            Assert(SmartCompanionsInput.BlockPlayerMouse,
+                                "Gamepad UI regression: BlockPlayerMouse did not guard HUD badge during gamepad UI mode!");
+
+                            // 5c. KB/M + no blocking panel: HUD badge hover still works and guards world click/fire
+                            _overrideBlockingPanelValue = false;
+                            GameInputManager.isUsingController = false;
+                            mousePendingField.SetValue(null, false);
+                            modalPendingField.SetValue(null, false);
+                            Assert(!SmartCompanionsInput.IsGamepadWorldAimActive(),
+                                "KB/M regression: IsGamepadWorldAimActive returned true in KB/M mode!");
+                            Assert(SmartCompanionsUI.IsPointerOverOverlay(testPos),
+                                "KB/M regression: IsPointerOverOverlay stopped detecting HUD badge in KB/M mode!");
+                            Assert(SmartCompanionsInput.BlockPlayerMouse,
+                                "KB/M regression: BlockPlayerMouse did not guard HUD badge hover in KB/M mode!");
+                        }
+                        finally
+                        {
+                            blockingProbe.UnpatchSelf();
+                            mousePendingField.SetValue(null, false);
+                            modalPendingField.SetValue(null, false);
+                        }
+                    }
+                    finally
+                    {
+                        CharacterInput.instance = origCi;
+                        if (Il2CppSafe.IsAliveUnity(tempCiGo)) UnityEngine.Object.DestroyImmediate(tempCiGo);
+                        badgeRectField.SetValue(null, origBadgeRect);
+                        CompanionConfigStore.ShowHudBadge = origShowBadge;
+                        SmartCompanionsUI.ShowMainWindow = origShowMain;
+                        GamepadMouseSimulator.lastSyntheticEventFrame = origSynthFrame;
+                        GameInputManager.isUsingController = origUsingController;
+                        GameInputManager.lastKeyboardMouseActivityTime = origKbmTime;
+                        Cursor.visible = origCursorVisible;
+                        Cursor.lockState = origCursorLock;
+                        UiSmokePlugin.AllowMenuFixtureUiRender = false;
+                    }
                 }
             }
             finally

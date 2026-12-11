@@ -1,6 +1,6 @@
 # ZED ZONE — Smart Companions (Умные напарники) — MODLOG
 
-## Status: 3.2.3 RELEASED (GitHub + Steam Workshop 3836613312; Patch 1.0.20)
+## Status: 3.2.4 RELEASED (GitHub + Steam Workshop 3836613312; Patch 1.0.23)
 
 - **Game:** ZED ZONE (`1211600`, Unity `2023.1.18f1` IL2CPP x64)
 - **Loader:** BepInEx `6.0.0-be.793` IL2CPP + `ZedModsLoader` `1.1.0` (Workshop `3834614258`)
@@ -451,4 +451,26 @@
   - `run_live_acceptance.py` (`backups/live-20261125-110709`): `exit 0`, `53.7s`, all live suites PASS incl. **`V312Live (h)`** native `ChargeBattery`, `FindLastCombustibleIndex`, and `PassesFeatureLimit`, `Player.log` `1,505` lines (`0` exceptions), `8,386/8,386` `GameData` unchanged.
   - `run_real_menu_load.py` (`backups/menuload-20261125-110806`): `exit 0`, `25.5s`, native load + live `F8` toggle PASS, `Player.log` `1,839` lines (`0` exceptions), `8,386/8,386` `GameData` unchanged; `modkit save-guard verify zedzone` PASS (`0` temp artifacts).
   - **Release ZIP:** `dist/ZedZoneSmartCompanions-3.2.3.zip` (`882,953` B, SHA-256 `b585d9d3b9946588f980234b8e6251eb27e1849d75abeddd0030e23ce5616f94`, `9` entries, `testzip() == None`, embedded DLL `0c2dae8f...`).
+  - **Boosty:** pure bugfix without new features — no separate Boosty post created per `2026-11-21` single-card policy (`BOOSTY_3.2.2.md` left untouched).
+
+## 3.2.4 — Gamepad / Keyboard Mode Flicker Fix (2026-12-11, Patch 1.0.23)
+
+- **User Report (Steam Workshop `3836613312`, comment `#572682981909655361` / `#572682981909655324`):** playing with a gamepad causes the control method to jump back and forth between keyboard and gamepad continuously.
+- **Root Cause (Disassembly of `GameAssembly.dll` Patch `1.0.23` build `26956485`):**
+  - While `GameInputManager.isUsingController == true`, vanilla `MouseController.Update()` (`0x1377617–0x13778f3`) warps the OS pointer every frame via `Mouse.current.WarpCursorPosition(aimScreenPos)` to the gamepad aim point, and `GamepadMouseSimulator.SendMouseState()` (`0x1491D50`) / `SendMousePosition()` (`0x1491BC0`) inject synthetic `MouseState` events (`lastSyntheticEventFrame = Time.frameCount`) while hiding the OS cursor (`Cursor.visible = false`, `Cursor.lockState = None`).
+  - `SmartCompanionsInput.TickCursorGuard()` (called in both `Update()` and `LateUpdate()`) tracked raw `Input.mousePosition` deltas (`_lastRawMousePos`) and `hudHovered`, treating gamepad warps, synthetic UI mouse events, and HUD hover as KB/M input and forcibly writing `GameInputManager.isUsingController = false`, `GameInputManager.lastKeyboardMouseActivityTime = Time.unscaledTime`, and `Cursor.visible = true`.
+  - `SmartCompanionsUI.DrawAllGuiContent()` also called `ForceRestoreOsCursorFromUi()` whenever `!Cursor.visible` over `F8`/`HudBadge`/`ChestBar`, and UI click/close handlers called `NotifyUiInteractionOrClose()`, both unconditionally resetting `isUsingController = false`.
+  - Additionally, when gamepad aiming warped `Input.mousePosition` across the top `HudBadge`, `SmartCompanionsUI.IsPointerOverOverlay` could trigger `BlockPlayerMouse` and suppress player weapon fire (`PlayerFire`).
+- **Implemented Fix (`SmartCompanionsInput.cs`, `SmartCompanionsUI.cs`, `SmartCompanionsUI_Runtime.cs`):**
+  1. Removed all writes to `GameInputManager.isUsingController` and `GameInputManager.lastKeyboardMouseActivityTime` as well as raw `Input.mousePosition` delta polling (`_lastRawMousePos`); vanilla `GameInputManager.CheckUsingController()` remains the sole authority for KB/M <-> gamepad transitions.
+  2. Added `[NoInlining]` guards `ShouldDeferCursorToController()` (`GameInputManager.isUsingController || (lastSyntheticEventFrame > 0 && Time.frameCount <= lastSyntheticEventFrame + 2)`) and `IsGamepadWorldAimActive()` (`isUsingController && !CharacterInput.instance.anyBlockingPanelOpen && !IsChestBarVisibleForCursor()`).
+  3. Deferred cursor visibility/lock/cache restoration in `TickCursorGuard()`, `NotifyUiInteractionOrClose()`, `ForceRestoreOsCursorFromUi()`, `OnFocusRegained()`, and `SmartCompanionsUI.DrawAllGuiContent()` whenever `ShouldDeferCursorToController()` is true; preserved native `Gamepad -> KB/M` transition cursor & lock-mode recovery (including across open `F8`/`ChestBar` and after the `+2` synthetic window expires).
+  4. Excluded `HudBadge` from `IsPointerOverOverlay` during active gamepad world aiming (`IsGamepadWorldAimActive()`), while keeping `F8`, `ChestBar`, and blocking-panel gamepad UI interaction intact.
+- **Build, Critic Audit & Live Engine Verification on Patch `1.0.23` (`0 warnings, 0 errors`, `8,386/8,386` `GameData` unchanged):**
+  - **Frozen DLL:** `src/SmartCompanions/bin/SmartCompanions.dll`, `711,168` B, SHA-256 **`90affd8f605daa27344d8844d2e0f0c9639aff72775528b2fb401c54972fa9c8`** (`Assembly-CSharp AssemblyRef = 0.0.0.0`, `92` Harmony patches `failed=0`, `[SelfVerify] PASS v3.2.4`, 1,278 interop calls verified with 0 unstripped stubs).
+  - **Independent Critic (`gamepad-critic`, `gemini-4-neon / xhigh`):** `APPROVE` after closing all 5 review items.
+  - `run_ui_smoke.py --start-case=295` (`backups/ui324-20261211-130528`): `exit 0`, all `13/13` suites PASS incl. new `V312Regression (k) 1..5c` (gamepad non-interference, synthetic frame window, `Gamepad -> KB/M` with open F8, `OnFocusRegained`, `IsGamepadWorldAimActive` / `BlockPlayerMouse` for both `anyBlockingPanelOpen=false/true` and KB/M), `8,386/8,386` `GameData` unchanged.
+  - `run_real_menu_load.py` (`backups/menuload-20261211-131249`, `29.5s`, `exit 0`, `0` exceptions in `Player.log`): native `MainMenu -> Sandbox -> Gaming` load + unmocked live `VerifyLiveGamepadNonInterference()` on real `CharacterInput.instance` (`anyBlocking=False, stopAllInput=False, characterInputFlag=True`) PASS, `8,386/8,386` `GameData` unchanged.
+  - `run_ui_smoke.py --os-probe=1.0` (`backups/ui324-20261211-131321`, `exit 0`, `0` exceptions in `Player.log`): `passed=true` (`tab switch`, `scrollbar arrow`, `title drag`, `close button & capture release`), `8,386/8,386` `GameData` unchanged.
+  - **Release ZIP:** `dist/ZedZoneSmartCompanions-3.2.4.zip` (`883,321` B, SHA-256 `240b16d432ad711c600766e3b5f026ab2e565d29d2b8930e5e5d2bbff84d6727`, `9` entries, `testzip() == None`, embedded DLL `90affd8f605daa27344d8844d2e0f0c9639aff72775528b2fb401c54972fa9c8`).
   - **Boosty:** pure bugfix without new features — no separate Boosty post created per `2026-11-21` single-card policy (`BOOSTY_3.2.2.md` left untouched).

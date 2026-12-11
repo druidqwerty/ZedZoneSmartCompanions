@@ -295,8 +295,9 @@ namespace ZedZone.SmartCompanions
                 DrawMainHubWindow();
             }
 
-            // 5. Proactively restore the real OS cursor if Unity/OS hides or locks it over our UI
-            if ((ShowMainWindow || IsPointerOverOverlay(new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y))) &&
+            // 5. Proactively restore the real OS cursor if Unity/OS hides or locks it over our UI (KB/M only)
+            if (!SmartCompanionsInput.ShouldDeferCursorToController() &&
+                (ShowMainWindow || IsPointerOverOverlay(new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y))) &&
                 (!Cursor.visible || Cursor.lockState == CursorLockMode.Locked))
             {
                 SmartCompanionsInput.ForceRestoreOsCursorFromUi();

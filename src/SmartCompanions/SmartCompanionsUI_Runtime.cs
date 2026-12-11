@@ -89,6 +89,7 @@ namespace ZedZone.SmartCompanions
             if (ShowMainWindow && _mainWinRect.Contains(position)) return true;
             if (ShowMainWindow) return false; // Background chest controls are hidden by the modal hub.
             if (!ShowMainWindow && CompanionConfigStore.ShowHudBadge &&
+                !SmartCompanionsInput.IsGamepadWorldAimActive() &&
                 _currentHudBadgeRect.width > 0f && _currentHudBadgeRect.Contains(position)) return true;
             var panel = LootInventoryPanel._instance;
             var inventory = LootInventoryPanel.CurrentOpenInventoryData;

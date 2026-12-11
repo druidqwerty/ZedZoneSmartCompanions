@@ -119,15 +119,19 @@ def wait_call(api, utils, call, struct_cls, callback_id, label):
 
 def main():
     if len(sys.argv) < 2:
-        fail("usage: zed_wsupload.py <staging_folder> [change_note]")
-    stage = os.path.abspath(sys.argv[1])
-    change_note = sys.argv[2] if len(sys.argv) > 2 else "v1.0.0 release"
+        fail("usage: zed_wsupload.py <staging_folder> [change_note] [--desc-only]")
+    args = [a for a in sys.argv[1:] if a != "--desc-only"]
+    desc_only = "--desc-only" in sys.argv[1:]
+    stage = os.path.abspath(args[0])
+    change_note = args[1] if len(args) > 1 else "v1.0.0 release"
     ws_txt = os.path.join(stage, "workshop.txt")
     main_page = read_page(ws_txt)
 
     api, ugc, utils = init_steam()
     try:
         item_id = int(main_page["id"]) if main_page["id"] else 0
+        if desc_only and item_id == 0:
+            fail("--desc-only requires existing id= in workshop.txt")
         if item_id == 0:
             print("Creating new Steam Workshop item for ZED ZONE (1211600)...", flush=True)
             call = api.SteamAPI_ISteamUGC_CreateItem(ugc, APP_ID, 0)
@@ -147,32 +151,32 @@ def main():
                 open(p, "w", encoding="utf-8").write(ptxt)
             main_page = read_page(ws_txt)
 
-        # 1. Upload Contents + Preview + Visibility + English title/desc
-        contents_dir = os.path.join(stage, "Contents")
-        preview_png = os.path.join(stage, "preview.png")
-        if not os.path.isdir(contents_dir):
-            fail("Missing Contents directory: " + contents_dir)
-        if not os.path.isfile(preview_png):
-            fail("Missing preview.png: " + preview_png)
-        if os.path.getsize(preview_png) >= 1024 * 1024:
-            fail(f"preview.png is >= 1 MiB ({os.path.getsize(preview_png)} bytes)")
-
+        # 1. Upload English title/desc (+ Contents + Preview + Visibility unless --desc-only)
         h = api.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item_id)
         api.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, h, b"english")
         api.SteamAPI_ISteamUGC_SetItemTitle(ugc, h, main_page["title"].encode("utf-8"))
         api.SteamAPI_ISteamUGC_SetItemDescription(ugc, h, main_page["description"].encode("utf-8"))
-        api.SteamAPI_ISteamUGC_SetItemVisibility(ugc, h, VISIBILITY.get(main_page["visibility"], 0))
-        api.SteamAPI_ISteamUGC_SetItemContent(ugc, h, contents_dir.encode("utf-8"))
-        api.SteamAPI_ISteamUGC_SetItemPreview(ugc, h, preview_png.encode("utf-8"))
+        if not desc_only:
+            contents_dir = os.path.join(stage, "Contents")
+            preview_png = os.path.join(stage, "preview.png")
+            if not os.path.isdir(contents_dir):
+                fail("Missing Contents directory: " + contents_dir)
+            if not os.path.isfile(preview_png):
+                fail("Missing preview.png: " + preview_png)
+            if os.path.getsize(preview_png) >= 1024 * 1024:
+                fail(f"preview.png is >= 1 MiB ({os.path.getsize(preview_png)} bytes)")
+            api.SteamAPI_ISteamUGC_SetItemVisibility(ugc, h, VISIBILITY.get(main_page["visibility"], 0))
+            api.SteamAPI_ISteamUGC_SetItemContent(ugc, h, contents_dir.encode("utf-8"))
+            api.SteamAPI_ISteamUGC_SetItemPreview(ugc, h, preview_png.encode("utf-8"))
 
-        print(f"Uploading content + preview + english page to {item_id}...", flush=True)
-        call = api.SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, h, change_note.encode("utf-8"))
-        res = wait_call(api, utils, call, SubmitItemUpdateResult, SUBMIT_ITEM_UPDATE_RESULT, "SubmitItemUpdate(english+content)")
+        print(f"Uploading {'english desc-only' if desc_only else 'content + preview + english page'} to {item_id}...", flush=True)
+        call = api.SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, h, b"" if desc_only else change_note.encode("utf-8"))
+        res = wait_call(api, utils, call, SubmitItemUpdateResult, SUBMIT_ITEM_UPDATE_RESULT, "SubmitItemUpdate(english)")
         if res.result != 1:
-            fail(f"SubmitItemUpdate(english+content) EResult={res.result}")
-        print("English + content + preview uploaded OK!", flush=True)
+            fail(f"SubmitItemUpdate(english) EResult={res.result}")
+        print(f"English {'desc-only' if desc_only else '+ content + preview'} uploaded OK!", flush=True)
 
-        # 2. Upload localized pages (e.g. workshop_russian.txt)
+        # 2. Upload localized pages (e.g. workshop_russian.txt, workshop_schinese.txt)
         for p in sorted(glob.glob(os.path.join(stage, "workshop_*.txt"))):
             lang = os.path.basename(p)[len("workshop_"):-len(".txt")]
             lpage = read_page(p)
@@ -186,13 +190,14 @@ def main():
                 fail(f"SubmitItemUpdate({lang}) EResult={res2.result}")
             print(f"Localized page '{lang}' uploaded OK!", flush=True)
 
-        # 3. Add dependencies from requires.txt
-        for dep in read_requires(stage):
-            call3 = api.SteamAPI_ISteamUGC_AddDependency(ugc, item_id, dep)
-            res3 = wait_call(api, utils, call3, AddUGCDependencyResult, ADD_UGC_DEPENDENCY_RESULT, f"AddDependency({dep})")
-            if res3.result not in (1, 29):
-                fail(f"AddDependency({dep}) EResult={res3.result}")
-            print(f"Dependency {dep} set OK (EResult={res3.result})!", flush=True)
+        # 3. Add dependencies from requires.txt (skip in --desc-only)
+        if not desc_only:
+            for dep in read_requires(stage):
+                call3 = api.SteamAPI_ISteamUGC_AddDependency(ugc, item_id, dep)
+                res3 = wait_call(api, utils, call3, AddUGCDependencyResult, ADD_UGC_DEPENDENCY_RESULT, f"AddDependency({dep})")
+                if res3.result not in (1, 29):
+                    fail(f"AddDependency({dep}) EResult={res3.result}")
+                print(f"Dependency {dep} set OK (EResult={res3.result})!", flush=True)
 
         print(f"ALL DONE: https://steamcommunity.com/sharedfiles/filedetails/?id={item_id}", flush=True)
     finally:

@@ -18,11 +18,19 @@ namespace ZedZone.SmartCompanions
         private static int _modalReleasedFrame = -1;
         private static int _mouseReleasedFrame = -1;
         private static float _nextWarningTime;
-        private static Vector3 _lastRawMousePos;
+        private static bool _wasUsingController;
         private static bool _wasMainWindowOpen;
         private static bool _wasUiActive;
         private static int _cursorRefreshFramesRemaining;
         private static int _lastCursorRefreshFrame = -1;
+
+        public static bool IsUsingControllerMode() => IsUsingControllerSafe();
+
+        public static bool IsGamepadWorldAimActive() =>
+            IsUsingControllerSafe() && IsCharacterGameplayInputActiveSafe();
+
+        public static bool ShouldDeferCursorToController() =>
+            IsUsingControllerSafe() || IsSyntheticGamepadMouseFrameSafe();
 
         private static void ScheduleCursorRefreshFrames(int frames)
         {
@@ -32,7 +40,7 @@ namespace ZedZone.SmartCompanions
 
         private static void RestoreCursorLockForDisplayMode()
         {
-            if (IsUsingControllerSafe() || IsLockPickingHoldingCursorSafe() || IsEndingSequenceBusySafe())
+            if (ShouldDeferCursorToController() || IsLockPickingHoldingCursorSafe() || IsEndingSequenceBusySafe())
                 return;
             CursorLockMode desired = IsWindowedModeSafe() ? CursorLockMode.None : CursorLockMode.Confined;
             if (Cursor.lockState != desired)
@@ -48,8 +56,14 @@ namespace ZedZone.SmartCompanions
                 if (IsEndingSequenceBusySafe()) return;
                 if (!IsGameControllerAliveSafe()) return;
 
-                SetLastKeyboardMouseActivityTimeSafe(Time.unscaledTime);
-                SetIsUsingControllerSafe(false);
+                // Never override GameInputManager.isUsingController / lastKeyboardMouseActivityTime:
+                // the game's own GameInputManager.CheckUsingController() owns KB/M <-> gamepad transitions.
+                if (ShouldDeferCursorToController())
+                {
+                    _cursorRefreshFramesRemaining = 0;
+                    return;
+                }
+
                 InvalidateCursorCacheSafe();
                 ScheduleCursorRefreshFrames(closedOrCollapsed ? 4 : 2);
 
@@ -72,8 +86,12 @@ namespace ZedZone.SmartCompanions
                 if (!IsGameControllerAliveSafe()) return;
                 if (IsLockPickingHoldingCursorSafe() || IsMainCanvasHiddenSafe()) return;
 
-                SetLastKeyboardMouseActivityTimeSafe(Time.unscaledTime);
-                SetIsUsingControllerSafe(false);
+                if (ShouldDeferCursorToController())
+                {
+                    _cursorRefreshFramesRemaining = 0;
+                    return;
+                }
+
                 InvalidateCursorCacheSafe();
                 Cursor.visible = true;
                 RestoreCursorLockForDisplayMode();
@@ -86,8 +104,15 @@ namespace ZedZone.SmartCompanions
         {
             try
             {
+                if (Application.isBatchMode) return;
                 if (!SmartCompanionsRuntimeGate.IsUiAllowedToRenderAndCapture()) return;
                 if (IsEndingSequenceBusySafe()) return;
+
+                if (ShouldDeferCursorToController())
+                {
+                    _cursorRefreshFramesRemaining = 0;
+                    return;
+                }
 
                 InvalidateCursorCacheSafe();
                 ScheduleCursorRefreshFrames(3);
@@ -95,7 +120,6 @@ namespace ZedZone.SmartCompanions
                 bool overOverlay = SmartCompanionsUI.IsPointerOverOverlay(new Vector2(mp.x, Screen.height - mp.y));
                 bool gameplayCursorAllowed = !IsLockPickingHoldingCursorSafe() &&
                                              !IsMainCanvasHiddenSafe() &&
-                                             !IsUsingControllerSafe() &&
                                              IsLocalPlayerAliveSafe();
                 if (SmartCompanionsUI.ShowMainWindow || overOverlay || gameplayCursorAllowed)
                 {
@@ -115,59 +139,58 @@ namespace ZedZone.SmartCompanions
                 {
                     _wasMainWindowOpen = false;
                     _wasUiActive = false;
+                    _wasUsingController = IsUsingControllerSafe();
                     _cursorRefreshFramesRemaining = 0;
                     return;
                 }
 
+                bool isUsingControllerNow = IsUsingControllerSafe();
+                bool syntheticGamepadFrame = IsSyntheticGamepadMouseFrameSafe();
+                if (isUsingControllerNow || syntheticGamepadFrame)
+                {
+                    // In gamepad mode, MouseController.Update() warps Mouse.current to the gamepad aim point
+                    // every frame and GamepadMouseSimulator injects synthetic mouse events + hides the OS cursor.
+                    // Never treat warped/synthetic mouse coordinates as KB/M input or force Cursor.visible = true.
+                    if (isUsingControllerNow)
+                        _wasUsingController = true;
+                    _cursorRefreshFramesRemaining = 0;
+                    _wasMainWindowOpen = SmartCompanionsUI.ShowMainWindow;
+                    _wasUiActive = SmartCompanionsUI.ShowMainWindow || SmartCompanionsUI.IsChestBarVisibleForCursor();
+                    return;
+                }
+
+                bool transitionedFromController = _wasUsingController;
+                _wasUsingController = false;
+
                 Vector3 mp = Input.mousePosition;
-                bool mouseMoved = (mp - _lastRawMousePos).sqrMagnitude > 4f;
-                _lastRawMousePos = mp;
-                bool mouseClicked = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2);
                 bool hudHovered = SmartCompanionsUI.IsPointerOverOverlay(new Vector2(mp.x, Screen.height - mp.y));
                 bool chestBarVisible = SmartCompanionsUI.IsChestBarVisibleForCursor();
                 bool uiActive = SmartCompanionsUI.ShowMainWindow || chestBarVisible || hudHovered;
                 bool uiJustClosed = (_wasUiActive && !uiActive) || (_wasMainWindowOpen && !SmartCompanionsUI.ShowMainWindow);
                 bool uiJustOpened = !_wasUiActive && uiActive;
-                bool modUiInteracting = SmartCompanionsUI.ShowMainWindow || hudHovered || (_wasMainWindowOpen && !SmartCompanionsUI.ShowMainWindow);
-                bool kbmActive = modUiInteracting || mouseMoved || mouseClicked;
-                bool wasUsingController = IsUsingControllerSafe();
-                bool isUsingControllerNow = wasUsingController;
-
-                if (kbmActive)
-                {
-                    SetLastKeyboardMouseActivityTimeSafe(Time.unscaledTime);
-                    if (modUiInteracting || (wasUsingController && (mouseMoved || mouseClicked)))
-                    {
-                        SetIsUsingControllerSafe(false);
-                        isUsingControllerNow = false;
-                    }
-                }
-
-                bool allowUiCursorRestore = !isUsingControllerNow || modUiInteracting;
 
                 if (uiActive)
                 {
-                    if (allowUiCursorRestore && (uiJustOpened || !Cursor.visible || Cursor.lockState == CursorLockMode.Locked))
+                    if (uiJustOpened || transitionedFromController || !Cursor.visible || Cursor.lockState == CursorLockMode.Locked)
                     {
                         Cursor.visible = true;
                         InvalidateCursorCacheSafe();
                         RestoreCursorLockForDisplayMode();
+                        if (transitionedFromController)
+                            ScheduleCursorRefreshFrames(2);
                     }
                 }
                 else if (uiJustClosed)
                 {
-                    if (allowUiCursorRestore)
+                    InvalidateCursorCacheSafe();
+                    ScheduleCursorRefreshFrames(3);
+                    if (!IsLockPickingHoldingCursorSafe() && !IsMainCanvasHiddenSafe())
                     {
-                        InvalidateCursorCacheSafe();
-                        ScheduleCursorRefreshFrames(3);
-                        if (!IsLockPickingHoldingCursorSafe() && !IsMainCanvasHiddenSafe())
-                        {
-                            Cursor.visible = true;
-                            RestoreCursorLockForDisplayMode();
-                        }
+                        Cursor.visible = true;
+                        RestoreCursorLockForDisplayMode();
                     }
                 }
-                else if (IsLocalPlayerAliveSafe() && wasUsingController && (mouseMoved || mouseClicked))
+                else if (transitionedFromController && IsLocalPlayerAliveSafe())
                 {
                     if (!IsLockPickingHoldingCursorSafe() && !IsMainCanvasHiddenSafe())
                     {
@@ -180,23 +203,16 @@ namespace ZedZone.SmartCompanions
 
                 if (_cursorRefreshFramesRemaining > 0)
                 {
-                    if (!IsUsingControllerSafe())
+                    if (_lastCursorRefreshFrame != Time.frameCount)
                     {
-                        if (_lastCursorRefreshFrame != Time.frameCount)
-                        {
-                            _lastCursorRefreshFrame = Time.frameCount;
-                            _cursorRefreshFramesRemaining--;
-                            InvalidateCursorCacheSafe();
-                        }
-                        if (!IsLockPickingHoldingCursorSafe() && !IsMainCanvasHiddenSafe())
-                        {
-                            Cursor.visible = true;
-                            RestoreCursorLockForDisplayMode();
-                        }
+                        _lastCursorRefreshFrame = Time.frameCount;
+                        _cursorRefreshFramesRemaining--;
+                        InvalidateCursorCacheSafe();
                     }
-                    else
+                    if (!IsLockPickingHoldingCursorSafe() && !IsMainCanvasHiddenSafe())
                     {
-                        _cursorRefreshFramesRemaining = 0;
+                        Cursor.visible = true;
+                        RestoreCursorLockForDisplayMode();
                     }
                 }
 
@@ -329,16 +345,16 @@ namespace ZedZone.SmartCompanions
             catch { return false; }
         }
 
-        private static void SetIsUsingControllerSafe(bool value)
+        private static bool IsSyntheticGamepadMouseFrameSafe()
         {
-            try { WriteIsUsingController(value); }
-            catch { }
+            try { return ReadIsSyntheticGamepadMouseFrame(); }
+            catch { return false; }
         }
 
-        private static void SetLastKeyboardMouseActivityTimeSafe(float time)
+        private static bool IsCharacterGameplayInputActiveSafe()
         {
-            try { WriteLastKeyboardMouseActivityTime(time); }
-            catch { }
+            try { return ReadIsCharacterGameplayInputActive(); }
+            catch { return false; }
         }
 
         private static bool IsTypingChatSafe()
@@ -400,10 +416,22 @@ namespace ZedZone.SmartCompanions
         private static bool ReadIsUsingController() => GameInputManager.isUsingController;
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void WriteIsUsingController(bool value) => GameInputManager.isUsingController = value;
+        private static bool ReadIsSyntheticGamepadMouseFrame()
+        {
+            int lastFrame = GamepadMouseSimulator.lastSyntheticEventFrame;
+            return lastFrame > 0 && Time.frameCount <= lastFrame + 2;
+        }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void WriteLastKeyboardMouseActivityTime(float time) => GameInputManager.lastKeyboardMouseActivityTime = time;
+        private static bool ReadIsCharacterGameplayInputActive()
+        {
+            if (!Il2CppSafe.IsAliveUnity(GameController.instance))
+                return false;
+            var ci = CharacterInput.instance;
+            if (!Il2CppSafe.IsAliveUnity(ci))
+                return false;
+            return !ci.anyBlockingPanelOpen && !SmartCompanionsUI.IsChestBarVisibleForCursor();
+        }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool ReadIsTypingChat() => ZedZone.Net.NetChatBar.isTypingChat;
