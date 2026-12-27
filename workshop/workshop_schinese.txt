@@ -1,7 +1,7 @@
 title=ZED ZONE: Smart Companions 3.2.4 — 智能队友
 visibility=public
 description=[h1]智能队友 3.2.4[/h1]
-description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/a889f354afa76bbae9852cd8a1b46520c73ddce1/docs/banner.png[/img][/url]
+description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/4b92c3bf277b2d178847398d0fc471a6adf0e85d/docs/banner-zh.png[/img][/url]
 description=免费开源。代码由 AI 编写，方向、测试和时间由我负责。如果这个模组让你的游戏体验更好：[url=https://boosty.to/lrgpp]在 Boosty 支持开发[/url]。
 description=打造可靠的幸存者小队：智能战术战斗、真实走位搜刮、基地物理搬运、装备自动维修，以及中英俄三语共 1,215 条实时台词。
 description=[h2]3.2.4 更新亮点（手柄与键鼠来回跳动修复）[/h2]

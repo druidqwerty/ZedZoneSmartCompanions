@@ -1,7 +1,7 @@
 title=ZED ZONE: Smart Companions 3.2.4 — Умные напарники
 visibility=public
 description=[h1]Умные напарники 3.2.4[/h1]
-description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/a889f354afa76bbae9852cd8a1b46520c73ddce1/docs/banner.png[/img][/url]
+description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/4b92c3bf277b2d178847398d0fc471a6adf0e85d/docs/banner-ru.png[/img][/url]
 description=Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: [url=https://boosty.to/lrgpp]поддержать на Boosty[/url].
 description=Надёжный отряд выживших: тактический бой, сбор трофеев, переноска вещей на базе ногами, авторемонт снаряжения и 1 215 живых реплик на русском, английском и китайском.
 description=[h2]Новое в 3.2.4 (фикс геймпада и переключения управления)[/h2]

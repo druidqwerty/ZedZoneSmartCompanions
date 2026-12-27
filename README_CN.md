@@ -1,6 +1,6 @@
 # ZED ZONE: Smart Companions — 智能队友、基地分类整理与 1,215 条实时互动语录
 
-<p align="center"><a href="https://boosty.to/lrgpp"><img src="https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/a889f354afa76bbae9852cd8a1b46520c73ddce1/docs/banner.png" alt="LrgPP mods on Boosty" width="640"></a></p>
+<p align="center"><a href="https://boosty.to/lrgpp"><img src="https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/4b92c3bf277b2d178847398d0fc471a6adf0e85d/docs/banner-zh.png" alt="LrgPP mods on Boosty" width="640"></a></p>
 <p align="center"><em>喜欢这个模组吗？欢迎在 <a href="https://boosty.to/lrgpp">Boosty</a> 上支持开发。</em></p>
 
 <p align="center"><img src="docs/preview.png" alt="ZED ZONE: Smart Companions cover" width="420"></p>

@@ -3,7 +3,7 @@ id=3836613312
 title=ZED ZONE: Smart Companions 3.2.4
 visibility=public
 description=[h1]Smart Companions 3.2.4[/h1]
-description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/a889f354afa76bbae9852cd8a1b46520c73ddce1/docs/banner.png[/img][/url]
+description=[url=https://boosty.to/lrgpp][img]https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/4b92c3bf277b2d178847398d0fc471a6adf0e85d/docs/banner.png[/img][/url]
 description=Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [url=https://boosty.to/lrgpp]support on Boosty[/url].
 description=Turn recruited survivors into a reliable squad: tactical combat, physical scavenging, base logistics, automatic gear maintenance, and 1,215 live chatter lines across English, Russian and Simplified Chinese.
 description=[h2]New in 3.2.4 (Gamepad / Controller Mode Fix)[/h2]
