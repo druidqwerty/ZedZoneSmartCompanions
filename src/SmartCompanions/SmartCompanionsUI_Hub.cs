@@ -55,6 +55,7 @@ namespace ZedZone.SmartCompanions
                     "模组快速指南")),
                 CompanionConfigStore.ShowQuickGuide ? _catOnStyle : _btnStyle))
             {
+                ExitKeyEditor();
                 CompanionConfigStore.ShowQuickGuide = !CompanionConfigStore.ShowQuickGuide;
             }
 
@@ -65,7 +66,7 @@ namespace ZedZone.SmartCompanions
                 if (GUI.Button(new Rect(lx + i * 53f, y, 49f, 28f), languageLabels[i],
                     CompanionConfigStore.LanguageMode == languages[i] ? _catOnStyle : _btnStyle))
                     SetLanguageMode(languages[i]);
-            if (GUI.Button(new Rect(r.xMax - 82f, y, 68f, 28f), "Esc / F8", _btnStyle))
+            if (GUI.Button(new Rect(r.xMax - 82f, y, 68f, 28f), "Esc  ×", _btnStyle))
             {
                 ShowMainWindow = false;
                 return;
@@ -85,18 +86,23 @@ namespace ZedZone.SmartCompanions
             float tabW = (w - 8f * (tabs.Length - 1)) / tabs.Length;
             for (int i = 0; i < tabs.Length; i++)
                 if (GUI.Button(new Rect(x + i * (tabW + 8f), y, tabW, 34f), tabs[i],
-                    !CompanionConfigStore.ShowQuickGuide && _activeTab == tabOrder[i] ? _catOnStyle : _btnStyle))
+                    !CompanionConfigStore.ShowQuickGuide && (_activeTab == BindingsTab ? 3 : _activeTab) == tabOrder[i] ? _catOnStyle : _btnStyle))
                 {
                     CompanionConfigStore.ShowQuickGuide = false;
+                    ExitKeyEditor();
                     _activeTab = tabOrder[i];
                     if (_activeTab == 1) BaseSortingSystem.ScanNearbyContainers(force: true);
                 }
             y += 44f;
             var contentRect = new Rect(x, y, w, r.height - (y - r.y) - 36f);
-            GUI.Label(new Rect(x, r.yMax - 29f, w, 20f), CompanionConfigStore.L(lang,
-                "F8 / Esc — закрыть   ·   Колесо мыши — прокрутка   ·   Перетащите заголовок, чтобы переместить окно",
-                "F8 / Esc — close   ·   Mouse wheel — scroll   ·   Drag the title to move this window",
-                "F8 / Esc 关闭   ·   鼠标滚轮滚动   ·   拖动标题可移动窗口"), _labelStyle);
+            if (HasStatusMessage() && !SquadHotkeys.Editing.HasValue)
+                GUI.Box(new Rect(x, r.yMax - 34f, w, 32f), UiSafe(BaseSortingSystem.LastSortStatusBanner), _bannerStyle);
+            else GUI.Label(new Rect(x, r.yMax - 29f, w, 20f), SquadHotkeys.Editing.HasValue
+                ? CompanionConfigStore.L(lang, "Esc — отменить назначение", "Esc — cancel rebinding", "Esc 取消绑定")
+                : SquadHotkeys.Label(Shortcut.Hub) + CompanionConfigStore.L(lang,
+                " / Esc — закрыть   ·   Колесо мыши — прокрутка   ·   Перетащите заголовок, чтобы переместить окно",
+                " / Esc — close   ·   Mouse wheel — scroll   ·   Drag the title to move this window",
+                " / Esc 关闭   ·   鼠标滚轮滚动   ·   拖动标题可移动窗口"), _labelStyle);
 
             try
             {
@@ -105,6 +111,7 @@ namespace ZedZone.SmartCompanions
                 else if (_activeTab == 1) DrawTabBaseBoxes(contentRect, lang);
                 else if (_activeTab == 2) DrawTabChatter(contentRect, lang);
                 else if (_activeTab == 4) DrawTabWork(contentRect, lang);
+                else if (_activeTab == BindingsTab) DrawKeyEditor(contentRect, lang);
                 else DrawTabSettings(contentRect, lang);
             }
             catch (Exception error)
@@ -130,22 +137,22 @@ namespace ZedZone.SmartCompanions
             float w = area.width - 32f;
 
             GUI.Label(new Rect(x, y, w, 30f), CompanionConfigStore.L(lang,
-                "Краткая памятка по моду",
-                "Quick Mod Guide",
-                "模组快速指南"), _headerStyle);
+                "Памятка  ·  Горячие клавиши меняются в настройках",
+                "Quick guide  ·  Change shortcuts in Settings",
+                "快速指南  ·  可在设置中更改快捷键"), _headerStyle);
             y += 38f;
 
             var steps = new[]
             {
                 (
                     CompanionConfigStore.L(lang,
-                        "1. Отряд и боевые группы [--] / [A] / [B]  ·  Alt+1 / Alt+2 / Alt+3",
-                        "1. Squad & Fireteams [--] / [A] / [B]  ·  Alt+1 / Alt+2 / Alt+3",
-                        "1. 队伍与火力组 [--] / [A] / [B]  ·  Alt+1 / Alt+2 / Alt+3"),
+                        "1. Отряд, снаряжение и боевые группы",
+                        "1. Squad, gear and fireteams",
+                        "1. 队伍、装备和火力组"),
                     CompanionConfigStore.L(lang,
-                        "На карточке напарника назначьте группу [A] (Альфа) или [B] (Браво). Клавиши Alt+1 (Все), Alt+2 (Альфа), Alt+3 (Браво) переключают, кто принимает команды.",
-                        "Click [--]/[A]/[B] on a companion card to assign Alpha or Bravo. Press Alt+1 (All), Alt+2 (Alpha), or Alt+3 (Bravo) to target squad commands.",
-                        "在队友卡片点击 [--]/[A]/[B] 分配 A 组或 B 组。按 Alt+1（全队）、Alt+2（A组）、Alt+3（B组）切换接收指令的队伍频道。")
+                        $"Встаньте рядом и нажмите «Экипировка» на карточке. [--] меняет группу. Приказы: {SquadHotkeys.Label(Shortcut.All)} — все, {SquadHotkeys.Label(Shortcut.Alpha)} — Альфа, {SquadHotkeys.Label(Shortcut.Bravo)} — Браво.",
+                        $"Stand nearby and select Equipment on the card. Click [--] to group. Orders: {SquadHotkeys.Label(Shortcut.All)} all, {SquadHotkeys.Label(Shortcut.Alpha)} Alpha, {SquadHotkeys.Label(Shortcut.Bravo)} Bravo.",
+                        $"靠近队友，点击卡片上的「装备」。用 [--] 分组。指挥频道：{SquadHotkeys.Label(Shortcut.All)} 全队、{SquadHotkeys.Label(Shortcut.Alpha)} A组、{SquadHotkeys.Label(Shortcut.Bravo)} B组。")
                 ),
                 (
                     CompanionConfigStore.L(lang,
@@ -159,13 +166,13 @@ namespace ZedZone.SmartCompanions
                 ),
                 (
                     CompanionConfigStore.L(lang,
-                        "3. Разметка ящиков базы, Приёмник и F7 / Alt+F",
-                        "3. Marked Base Chests, [Drop-off] & F7 / Alt+F",
-                        "3. 标记基地箱子、[中转箱] 与 F7 / Alt+F"),
+                        "3. Разметка ящиков и приёмник",
+                        "3. Marked chests and drop-off",
+                        "3. 标记基地箱子与中转箱"),
                     CompanionConfigStore.L(lang,
-                        "Отметьте категории на ящиках базы (или при открытии ящика). Пометьте один ящик как «Приёмник» — напарники разнесут вещи оттуда. F7 — сортировка, Alt+F — сбор лута.",
-                        "Tag categories on base chests (in Base tab or while looting). Mark one chest as [Drop-off] so companions distribute loot from it. F7 sorts base; Alt+F sweeps nearby loot.",
-                        "在基地页或开箱时勾选物品分类。将一个箱子设为「中转箱」后队友会自动将战利品分拣入库。按 F7 整理基地，按 Alt+F 搜刮附近物资。")
+                        $"Отметьте категории на ящиках базы (или при открытии ящика). Пометьте один ящик как «Приёмник» — напарники разнесут вещи оттуда. {SquadHotkeys.Label(Shortcut.Sort)} — сортировка, {SquadHotkeys.Label(Shortcut.Loot)} — сбор лута.",
+                        $"Tag categories on base chests (in Base tab or while looting). Mark one chest as [Drop-off] so companions distribute loot from it. {SquadHotkeys.Label(Shortcut.Sort)} sorts base; {SquadHotkeys.Label(Shortcut.Loot)} sweeps nearby loot.",
+                        $"在基地页或开箱时勾选物品分类。将一个箱子设为「中转箱」后队友会自动将战利品分拣入库。按 {SquadHotkeys.Label(Shortcut.Sort)} 整理基地，按 {SquadHotkeys.Label(Shortcut.Loot)} 搜刮附近物资。")
                 ),
                 (
                     CompanionConfigStore.L(lang,
@@ -179,13 +186,13 @@ namespace ZedZone.SmartCompanions
                 ),
                 (
                     CompanionConfigStore.L(lang,
-                        "5. Тактика и бой: Alt+G / F9 / Alt+H",
-                        "5. Tactical Hotkeys: Alt+G / F9 / Alt+H",
-                        "5. 战术快捷键：Alt+G / F9 / Alt+H"),
+                        "5. Тактика и бой",
+                        "5. Field tactics",
+                        "5. 战术快捷键"),
                     CompanionConfigStore.L(lang,
-                        "Alt+G — отправить отряд веером в точку курсора; F9 — «Боевой клич / Штурм»; Alt+H — лечебный дым и перевязка. В меню [F8] доступны формации и резервы.",
-                        "Alt+G fans the squad to your cursor; F9 triggers Battle Cry; Alt+H deploys healing smoke / aid. Open [F8] anytime for formations, doctrines, and reserves.",
-                        "Alt+G 令小队扇形前往鼠标点；F9 发动战吼；Alt+H 投掷治疗烟雾与包扎。随时按 [F8] 调整编队阵型、学说与物资保底。")
+                        $"{SquadHotkeys.Label(Shortcut.Move)} — отправить отряд веером в точку курсора; {SquadHotkeys.Label(Shortcut.Rally)} — «Боевой клич / Штурм»; {SquadHotkeys.Label(Shortcut.Smoke)} — лечебный дым и перевязка. В меню — строй и резервы.",
+                        $"{SquadHotkeys.Label(Shortcut.Move)} fans the squad to your cursor; {SquadHotkeys.Label(Shortcut.Rally)} triggers Battle Cry; {SquadHotkeys.Label(Shortcut.Smoke)} deploys healing smoke / aid. Use the panel for formations and reserves.",
+                        $"{SquadHotkeys.Label(Shortcut.Move)} 令小队扇形前往鼠标点；{SquadHotkeys.Label(Shortcut.Rally)} 发动战吼；{SquadHotkeys.Label(Shortcut.Smoke)} 投掷治疗烟雾与包扎。在面板调整编队阵型、学说与物资保底。")
                 )
             };
 
@@ -279,9 +286,9 @@ namespace ZedZone.SmartCompanions
             if (GUI.Button(new Rect(area.xMax - 404f, by, 166f, 28f), UiTip(
                 CompanionConfigStore.GetCommandChannelLabel(CompanionConfigStore.ActiveCommandGroup, lang),
                 CompanionConfigStore.L(lang,
-                    "Активный канал команд: Все [Alt+1] / Альфа [Alt+2] / Браво [Alt+3]",
-                    "Active command channel: All [Alt+1] / Alpha [Alt+2] / Bravo [Alt+3]",
-                    "当前指挥频道：全队 [Alt+1] / A组 [Alt+2] / B组 [Alt+3]")),
+                    $"Активный канал команд: Все [{SquadHotkeys.Label(Shortcut.All)}] / Альфа [{SquadHotkeys.Label(Shortcut.Alpha)}] / Браво [{SquadHotkeys.Label(Shortcut.Bravo)}]",
+                    $"Active command channel: All [{SquadHotkeys.Label(Shortcut.All)}] / Alpha [{SquadHotkeys.Label(Shortcut.Alpha)}] / Bravo [{SquadHotkeys.Label(Shortcut.Bravo)}]",
+                    $"当前指挥频道：全队 [{SquadHotkeys.Label(Shortcut.All)}] / A组 [{SquadHotkeys.Label(Shortcut.Alpha)}] / B组 [{SquadHotkeys.Label(Shortcut.Bravo)}]")),
                 CompanionConfigStore.ActiveCommandGroup != SquadFireteam.None ? _catOnStyle : _btnStyle))
             {
                 CompanionConfigStore.ActiveCommandGroup = (SquadFireteam)(((int)CompanionConfigStore.ActiveCommandGroup + 1) % 3);
@@ -292,21 +299,19 @@ namespace ZedZone.SmartCompanions
             by += 34f;
             float actionW = (area.width - 16f - 5f * 6f) / 6f;
             if (GUI.Button(new Rect(bx, by, actionW, 30f),
-                CompanionConfigStore.L(lang, "Сортировать [F7]", "Sort Base [F7]", "整理基地 [F7]"), _catOnStyle))
+                OrderCaption(CompanionConfigStore.L(lang, "Сортировать", "Sort Base", "整理基地"), Shortcut.Sort, actionW), _catOnStyle))
                 BaseSortingSystem.CommandSortBase(null, null, instant: false);
             if (GUI.Button(new Rect(bx + (actionW + 6f), by, actionW, 30f),
                 CompanionConfigStore.L(lang, "Багажник", "Unload Car", "卸后备箱"), _btnStyle))
                 BaseChoreSystem.CommandUnloadVehiclesToBase(null, silentIfEmpty: false);
-            if (GUI.Button(new Rect(bx + (actionW + 6f) * 2f, by, actionW, 30f), UiTip(
-                CompanionConfigStore.L(lang, "Лут [Alt+F]", "Loot [Alt+F]", "搜刮 [Alt+F]"),
-                CompanionConfigStore.L(lang, "Собрать лут вокруг отрядом [Alt+F]", "Sweep nearby loot with squad [Alt+F]", "命令小队搜刮附近物资 [Alt+F]")), _btnStyle))
-                AutoLootSystem.CommandSweepNearbyLoot(null, 24f);
-            string rationKey = CompanionConfigStore.ShouldUseAltForRationHotkey() ? "Alt+F6" : "F6";
+            if (GUI.Button(new Rect(bx + (actionW + 6f) * 2f, by, actionW, 30f),
+                OrderCaption(CompanionConfigStore.L(lang, "Лут", "Loot", "搜刮"), Shortcut.Loot, actionW), _btnStyle))
+                AutoLootSystem.CommandSweepNearbyLoot(null, CompanionConfigStore.LootSweepRadius);
             if (GUI.Button(new Rect(bx + (actionW + 6f) * 3f, by, actionW, 30f),
-                CompanionConfigStore.L(lang, $"Паёк [{rationKey}]", $"Ration [{rationKey}]", $"分口粮 [{rationKey}]"), _btnStyle))
+                OrderCaption(CompanionConfigStore.L(lang, "Паёк", "Ration", "分口粮"), Shortcut.Ration, actionW), _btnStyle))
                 SmartChatterSystem.CommandShareRationWithSquad(null, fromAutoShare: false);
             if (GUI.Button(new Rect(bx + (actionW + 6f) * 4f, by, actionW, 30f),
-                CompanionConfigStore.L(lang, "Штурм [F9]", "Rally [F9]", "战吼 [F9]"), _btnStyle))
+                OrderCaption(CompanionConfigStore.L(lang, "Штурм", "Rally", "战吼"), Shortcut.Rally, actionW), _btnStyle))
                 SmartCombatAI.CommandSquadBattleCry(null);
             var firstAidAgent = PickBestFirstAidCompanion(teammates);
             bool prevAidEnabled = GUI.enabled;
@@ -390,7 +395,8 @@ namespace ZedZone.SmartCompanions
                     ?? CompanionConfigStore.L(lang, "Без оружия", "Unarmed", "徒手");
 
                 string rankTitle = CompanionConfigStore.GetRankDisplayName(st.Rank, lang);
-                int nextXp = CompanionConfigStore.GetNextRankXpThreshold(st.Rank);
+                string xp = st.Rank == CompanionRank.ZoneLegend ? $"{st.ExperiencePoints} XP"
+                    : $"{st.ExperiencePoints}/{CompanionConfigStore.GetNextRankXpThreshold(st.Rank)} XP";
                 string archTitle = CompanionConfigStore.GetArchetypeDisplayName(st.EffectiveArchetype, lang);
                 string ownerBadge = "";
                 bool canCommand = true;
@@ -409,11 +415,13 @@ namespace ZedZone.SmartCompanions
                 }
 
                 float innerW = viewRect.width - 20f;
-                GUI.Label(new Rect(cx, cy, canCommand ? innerW - 248f : innerW - 424f, 24f),
-                    $"{name}{ownerBadge}  ·  {rankTitle}  ·  {st.ExperiencePoints}/{nextXp} XP", _subHeaderStyle);
+                const float archWidth = 218f;
+                float groupX = cx + innerW - archWidth - 62f;
+                GUI.Label(new Rect(cx, cy, groupX - cx - (canCommand ? 6f : 182f), 24f),
+                    $"{name}{ownerBadge}  ·  {rankTitle}  ·  {xp}", _subHeaderStyle);
                 if (!canCommand)
                 {
-                    GUI.Label(new Rect(cx + innerW - 420f, cy, 172f, 24f), UiTip(
+                    GUI.Label(new Rect(groupX - 178f, cy, 172f, 24f), UiTip(
                         CompanionConfigStore.L(lang, "только просмотр", "view only", "仅查看"),
                         CompanionConfigStore.L(lang, $"Приказы этому напарнику отдаёт {controllerName}",
                             $"Only {controllerName} can give orders to this companion", $"只有 {controllerName} 能指挥这名队友")), _labelStyle);
@@ -428,12 +436,12 @@ namespace ZedZone.SmartCompanions
                         GUI.backgroundColor = new Color(1f, 0.72f, 0.52f);
                     else if (st.Fireteam == SquadFireteam.Bravo)
                         GUI.backgroundColor = new Color(0.55f, 0.90f, 1f);
-                    fireteamClicked = GUI.Button(new Rect(cx + innerW - 242f, cy, 56f, 24f), UiTip(
+                    fireteamClicked = GUI.Button(new Rect(groupX, cy, 56f, 24f), UiTip(
                         "[" + CompanionConfigStore.GetFireteamShortTag(st.Fireteam, lang) + "]",
                         CompanionConfigStore.L(lang,
-                            "Боевая группа: [--] / [A] Альфа / [B] Браво (Alt+1/2/3)",
-                            "Fireteam group: [--] / [A] Alpha / [B] Bravo (Alt+1/2/3)",
-                            "火力分组：[--] / [A] A组 / [B] B组 (Alt+1/2/3)")),
+                            $"Боевая группа: [--] / [A] Альфа / [B] Браво ({SquadHotkeys.Label(Shortcut.All)} / {SquadHotkeys.Label(Shortcut.Alpha)} / {SquadHotkeys.Label(Shortcut.Bravo)})",
+                            $"Fireteam group: [--] / [A] Alpha / [B] Bravo ({SquadHotkeys.Label(Shortcut.All)} / {SquadHotkeys.Label(Shortcut.Alpha)} / {SquadHotkeys.Label(Shortcut.Bravo)})",
+                            $"火力分组：[--] / [A] A组 / [B] B组 ({SquadHotkeys.Label(Shortcut.All)} / {SquadHotkeys.Label(Shortcut.Alpha)} / {SquadHotkeys.Label(Shortcut.Bravo)})")),
                         st.Fireteam != SquadFireteam.None ? _catOnStyle : _btnStyle);
                 }
                 finally
@@ -447,7 +455,7 @@ namespace ZedZone.SmartCompanions
                     MultiplayerSyncSystem.SyncCompanionStateChange(st);
                 }
 
-                if (GUI.Button(new Rect(cx + innerW - 180f, cy, 180f, 24f), archTitle, _btnStyle))
+                if (GUI.Button(new Rect(cx + innerW - archWidth, cy, archWidth, 24f), archTitle, _btnStyle))
                 {
                     st.Archetype = (CompanionArchetype)(((int)st.Archetype + 1) % 6);
                     CompanionConfigStore.Save();
@@ -530,22 +538,18 @@ namespace ZedZone.SmartCompanions
 
                 // Row 4: Direct Companion Orders, Downed Revival, Garrison & Two-Step Safe Dismiss (2.4.0 / 3.0.2)
                 cy += 30f;
-                bool isDowned = st.IsDownedInMp;
-                float distToLocal = 999f;
+                bool canRevive = false;
                 try
                 {
-                    if (Il2CppSafe.IsAliveUnity(ag.humanCharacter))
-                    {
-                        if (CharacterAidManager.IsDowned(ag.humanCharacter) || ag.humanCharacter.weaponHolsteredByDowned)
-                            isDowned = true;
-                        var localPl = GameController.instance?.playerCharacter;
-                        if (Il2CppSafe.IsAliveUnity(localPl))
-                            distToLocal = Vector2.Distance(localPl.transform.position, ag.humanCharacter.transform.position);
-                    }
+                    var target = ag.humanCharacter;
+                    bool downed = MultiplayerSyncSystem.IsMultiplayerClient
+                        ? MultiplayerSyncSystem.DownedGuid(st.NpcGuid, target.characterData?.characterId) != null
+                        : CharacterAidManager.IsDowned(target);
+                    canRevive = downed && MultiplayerSyncSystem.InReviveReach(GameController.instance?.playerCharacter, target);
                 }
                 catch { }
 
-                if (isDowned && distToLocal <= 4.6f)
+                if (canRevive)
                 {
                     bool prevEn = GUI.enabled;
                     GUI.enabled = baseGuiEnabled;
@@ -590,7 +594,7 @@ namespace ZedZone.SmartCompanions
                 }
                 else
                 {
-                    float orderW = (innerW - 24f) / 5f;
+                    float orderW = (innerW - 30f) / 6f;
                     if (GUI.Button(new Rect(cx, cy, orderW, 28f),
                         CompanionConfigStore.L(lang, "Сортировать", "Sort Base", "整理基地"), _btnStyle))
                         BaseSortingSystem.CommandSortBase(ag, null, instant: false);
@@ -617,6 +621,15 @@ namespace ZedZone.SmartCompanions
                     }
 
                     if (GUI.Button(new Rect(cx + (orderW + 6f) * 4f, cy, orderW, 28f), UiTip(
+                        CompanionConfigStore.L(lang, "Экипировка", "Equipment", "装备"),
+                        CompanionConfigStore.L(lang, "Подойдите к своему напарнику, чтобы сменить оружие или броню в окне игры.",
+                            "Stand close to your companion to change weapons or armor in the game’s gear panel.",
+                            "靠近自己的队友，使用游戏装备界面更换武器或护甲。")), _btnStyle))
+                    {
+                        if (CompanionEquipmentAccess.TryOpen(ag)) ShowMainWindow = false;
+                    }
+
+                    if (GUI.Button(new Rect(cx + (orderW + 6f) * 5f, cy, orderW, 28f), UiTip(
                         CompanionConfigStore.L(lang, "Отпустить", "Dismiss", "安全离队"),
                         CompanionConfigStore.L(lang, "Безопасно отпустить напарника из отряда с возможностью сдать выданное снаряжение",
                             "Safely dismiss companion with optional physical gear handover",
@@ -714,15 +727,15 @@ namespace ZedZone.SmartCompanions
             }
 
             if (GUI.Button(new Rect(bx + (commandW + 6f) * 2f, by, commandW, 30f),
-                CompanionConfigStore.L(lang, "Сортировать базу [F7]", "Sort Base [F7]", "命令队友：整理仓库 [F7]"), _catOnStyle))
+                OrderCaption(CompanionConfigStore.L(lang, "Сортировать базу", "Sort Base", "命令队友：整理仓库"), Shortcut.Sort, commandW), _catOnStyle))
             {
                 BaseSortingSystem.CommandSortBase(null, null, instant: false);
             }
 
             if (GUI.Button(new Rect(bx + (commandW + 6f) * 3f, by, commandW, 30f),
-                CompanionConfigStore.L(lang, "Собрать лут [Alt+F]", "Sweep Loot [Alt+F]", "搜刮周围物资 [Alt+F]"), _btnStyle))
+                OrderCaption(CompanionConfigStore.L(lang, "Собрать лут", "Sweep Loot", "搜刮周围物资"), Shortcut.Loot, commandW), _btnStyle))
             {
-                AutoLootSystem.CommandSweepNearbyLoot(null, 24f);
+                AutoLootSystem.CommandSweepNearbyLoot(null, CompanionConfigStore.LootSweepRadius);
             }
 
             float bodyY = area.y + 54f;
@@ -951,6 +964,10 @@ namespace ZedZone.SmartCompanions
             float lx = 4f;
             float ly = 4f;
             float lw = area.width - 30f;
+            if (GUI.Button(new Rect(lx, ly, lw, 34f), CompanionConfigStore.L(lang,
+                "Горячие клавиши  ·  Изменить назначения", "Keyboard shortcuts  ·  Change bindings", "快捷键  ·  更改按键"), _catOnStyle))
+                _activeTab = BindingsTab;
+            ly += 42f;
             ly = DrawDisplaySettings(lx, ly, lw, lang);
             ly = DrawSettingsHeading(lx, ly, lw, CompanionConfigStore.L(lang, "Бой и тактика", "Combat & tactics", "战斗与战术"));
             if (GUI.Button(new Rect(lx, ly, lw, 30f),
@@ -1079,20 +1096,6 @@ namespace ZedZone.SmartCompanions
                 CompanionConfigStore.MaxTeamSize > 0 ? _catOnStyle : _btnStyle))
             {
                 CompanionConfigStore.CycleMaxTeamSize();
-            }
-            ly += 36f;
-
-            bool useAltF6 = CompanionConfigStore.ShouldUseAltForRationHotkey();
-            if (GUI.Button(new Rect(lx, ly, lw, 30f),
-                (useAltF6 ? "[x] " : "[ ] ") +
-                CompanionConfigStore.L(lang,
-                    "Хоткей пайка Alt+F6 (совместимость с AVO Expanded на F6)",
-                    "Ration Hotkey Alt+F6 (AVO Expanded F6 compatibility)",
-                    "分口粮快捷键改为 Alt+F6（兼容 AVO Expanded 的 F6 菜单）"),
-                useAltF6 ? _catOnStyle : _catOffStyle))
-            {
-                CompanionConfigStore.RequireAltForRationHotkey = !CompanionConfigStore.RequireAltForRationHotkey;
-                CompanionConfigStore.Save();
             }
             ly += 36f;
 
@@ -1299,7 +1302,7 @@ namespace ZedZone.SmartCompanions
             float lw = area.width - 24f;
             if (GUI.Button(new Rect(lx, ly, lw, 30f),
                 (CompanionConfigStore.EnableChatter ? "[x] " : "[ ] ") +
-                CompanionConfigStore.L(lang, "Живые комментарии и фразы напарников (60 тем)", "Companion Context Chatter & Reactions (60 Topics)", "开启队友实时情景吐槽与互动气泡（60大主题）"),
+                CompanionConfigStore.L(lang, "Живые комментарии и фразы напарников (61 тема)", "Companion Context Chatter & Reactions (61 Topics)", "开启队友实时情景吐槽与互动气泡（61大主题）"),
                 CompanionConfigStore.EnableChatter ? _catOnStyle : _catOffStyle))
             {
                 CompanionConfigStore.EnableChatter = !CompanionConfigStore.EnableChatter;
@@ -1348,9 +1351,8 @@ namespace ZedZone.SmartCompanions
                 CompanionConfigStore.L(lang, " Стейк (Наезд/Зависть)", " Steak Envy", " 偷吃牛排吐槽"), _catOnStyle))
                 if (nearest != null) SmartChatterSystem.Speak(nearest, ChatterTopic.PlayerEatSteakMeat, 0.1f, 6.5f, true);
 
-            string rationKey = CompanionConfigStore.ShouldUseAltForRationHotkey() ? "Alt+F6" : "F6";
             if (GUI.Button(new Rect(lx + hw + 6f, ly, hw, 30f),
-                CompanionConfigStore.L(lang, $"Паёк [{rationKey}]", $"Ration [{rationKey}]", $"分享口粮 [{rationKey}]"), _catOnStyle))
+                OrderCaption(CompanionConfigStore.L(lang, "Паёк", "Ration", "分享口粮"), Shortcut.Ration, hw), _catOnStyle))
                 SmartChatterSystem.CommandShareRationWithSquad(nearest, fromAutoShare: false);
 
             if (GUI.Button(new Rect(lx + (hw + 6f) * 2f, ly, hw, 30f),

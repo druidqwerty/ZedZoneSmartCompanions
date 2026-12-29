@@ -3,11 +3,13 @@
   <PropertyGroup>
     <GameRoot>G:\Steam\steamapps\common\ZED ZONE\</GameRoot>
     <BepInExCore>$(GameRoot)BepInEx\core\</BepInExCore>
+    <CecilPath Condition="'$(CecilPath)' == ''">$(BepInExCore)Mono.Cecil.dll</CecilPath>
     <InteropDir>$(GameRoot)BepInEx\interop\</InteropDir>
 
     <AssemblyName>SmartCompanions</AssemblyName>
     <RootNamespace>ZedZone.SmartCompanions</RootNamespace>
-    <Version>3.2.4</Version>
+    <Version>3.3.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <TargetFramework>net6.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
@@ -21,6 +23,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SmartCompanions.UiSmoke" />
+    <InternalsVisibleTo Include="SmartCompanions.LiveSmoke" />
     <Reference Include="BepInEx.Core">
       <HintPath>$(BepInExCore)BepInEx.Core.dll</HintPath>
       <Private>false</Private>
@@ -100,7 +104,7 @@
   </ItemGroup>
 
   <Target Name="NormalizeInteropAssemblyRef" AfterTargets="Build" Condition="Exists('$(MSBuildProjectDirectory)\..\..\tools\normalize_assembly_refs.ps1')">
-    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\normalize_assembly_refs.ps1&quot; -DllPath &quot;$(TargetPath)&quot;" />
+    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\normalize_assembly_refs.ps1&quot; -DllPath &quot;$(TargetPath)&quot; -CecilPath &quot;$(CecilPath)&quot;" />
   </Target>
 
 </Project>

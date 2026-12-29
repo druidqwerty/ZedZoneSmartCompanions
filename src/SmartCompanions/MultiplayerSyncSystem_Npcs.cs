@@ -131,7 +131,7 @@ namespace ZedZone.SmartCompanions
 
         public static void OnCompanionDismissed(GOAPNPCData npcData)
         {
-            if (!Il2CppSafe.IsAlive(npcData)) return;
+            if (!PetOwnership.CanManageAsCompanion(npcData)) return;
             try
             {
                 var st = CompanionConfigStore.GetOrCreateCompanion(npcData.npcGUID, CompanionConfigStore.GetCharacterDisplayName(npcData.characterData));
@@ -215,7 +215,7 @@ namespace ZedZone.SmartCompanions
 
         public static void OnCompanionRecruited(CharacterData leaderData, GOAPNPCData npcData)
         {
-            if (!Il2CppSafe.IsAlive(npcData)) return;
+            if (!PetOwnership.CanManageAsCompanion(npcData)) return;
             try
             {
                 var st = CompanionConfigStore.GetOrCreateCompanion(npcData.npcGUID, CompanionConfigStore.GetCharacterDisplayName(npcData.characterData));
@@ -263,6 +263,7 @@ namespace ZedZone.SmartCompanions
             try
             {
                 var npcData = agent.npcData;
+                if (!PetOwnership.CanManageAsCompanion(npcData, agent)) return;
                 string leaderId = npcData.leaderCharacterGUID;
                 var st = CompanionConfigStore.GetOrCreateCompanion(npcData.npcGUID, CompanionConfigStore.GetCharacterDisplayName(npcData.characterData));
 
@@ -478,6 +479,7 @@ namespace ZedZone.SmartCompanions
                     agent.npcData = npcData;
                 }
 
+                BindPendingAid(human, agent);
                 sbyte npcZ = Il2CppSafe.IsAlive(human.characterData) ? human.characterData.zLevel : localZ;
                 if (npcZ == localZ)
                 {

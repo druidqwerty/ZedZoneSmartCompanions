@@ -14,7 +14,7 @@ namespace ZedZone.SmartCompanions
     {
         public const string PluginGuid = "zedzone.smartcompanions";
         public const string PluginName = "ZED ZONE Smart Companions";
-        public const string PluginVersion = "3.2.4";
+        public const string PluginVersion = "3.3.0";
 
         internal static ManualLogSource Logs;
 
@@ -310,99 +310,14 @@ namespace ZedZone.SmartCompanions
                 {
                     if (SmartCompanionsUI.ShowMainWindow)
                         SmartCompanionsUI.ShowMainWindow = false;
+                    CompanionEquipmentAccess.ResetPending();
+                    if (!Il2CppSafe.IsAliveUnity(InGameController.instance)) MultiplayerSyncSystem.ClearRemoteAid();
                     SmartCompanionsUI.ClearTransientOverlayRects();
                     return;
                 }
 
-                if (SmartCompanionsUI.ShowMainWindow && Input.GetKeyDown(KeyCode.Escape))
-                {
-                    SmartCompanionsUI.ShowMainWindow = false;
-                }
-                else if (SmartCompanionsInput.CanProcessWorldHotkeys())
-                {
-                    // Hotkey F8: Toggle Smart Companions & Base Sorting Hub
-                    if (Input.GetKeyDown(KeyCode.F8))
-                    {
-                        SmartCompanionsUI.ShowMainWindow = !SmartCompanionsUI.ShowMainWindow;
-                        EventLogRecorder.Log("INPUT", $"Hotkey F8 -> ShowMainWindow={SmartCompanionsUI.ShowMainWindow}");
-                        if (SmartCompanionsUI.ShowMainWindow)
-                            SmartCompanionsUI.OnMainWindowOpened();
-                    }
-
-                    // Hotkeys Alt+1/2/3: Switch active Fireteam Command Channel
-                    bool altMod = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-                    if (altMod && Input.GetKeyDown(KeyCode.Alpha1))
-                    {
-                        CompanionConfigStore.ActiveCommandGroup = SquadFireteam.None;
-                        EventLogRecorder.Log("INPUT", "Hotkey Alt+1 -> CommandChannel=All");
-                        BaseSortingSystem.SetBanner(CompanionConfigStore.L(
-                            "Канал команд: Все [Alt+1]",
-                            "Command channel: All [Alt+1]",
-                            "指挥频道：全队 [Alt+1]"), 3.5f);
-                    }
-                    if (altMod && Input.GetKeyDown(KeyCode.Alpha2))
-                    {
-                        CompanionConfigStore.ActiveCommandGroup = SquadFireteam.Alpha;
-                        EventLogRecorder.Log("INPUT", "Hotkey Alt+2 -> CommandChannel=Alpha");
-                        BaseSortingSystem.SetBanner(CompanionConfigStore.L(
-                            "Канал команд: Альфа [Alt+2]",
-                            "Command channel: Alpha [Alt+2]",
-                            "指挥频道：A组 [Alt+2]"), 3.5f);
-                    }
-                    if (altMod && Input.GetKeyDown(KeyCode.Alpha3))
-                    {
-                        CompanionConfigStore.ActiveCommandGroup = SquadFireteam.Bravo;
-                        EventLogRecorder.Log("INPUT", "Hotkey Alt+3 -> CommandChannel=Bravo");
-                        BaseSortingSystem.SetBanner(CompanionConfigStore.L(
-                            "Канал команд: Браво [Alt+3]",
-                            "Command channel: Bravo [Alt+3]",
-                            "指挥频道：B组 [Alt+3]"), 3.5f);
-                    }
-
-                    if (SmartCompanionsInput.CanProcessGameplayWorldOrders())
-                    {
-                        // Hotkey F7: Quick Order -> Sort Base Containers
-                        if (Input.GetKeyDown(KeyCode.F7))
-                        {
-                            EventLogRecorder.Log("INPUT", "Hotkey F7 -> CommandSortBase");
-                            BaseSortingSystem.CommandSortBase(null, null, instant: false);
-                        }
-
-                        // Hotkey F6 (or Alt+F6 when AVO Expanded compatibility is active): Share Ration with Squad
-                        if (Input.GetKeyDown(KeyCode.F6))
-                        {
-                            if (!CompanionConfigStore.ShouldUseAltForRationHotkey() || altMod)
-                            {
-                                EventLogRecorder.Log("INPUT", "Hotkey F6 -> ShareRationWithSquad");
-                                SmartChatterSystem.CommandShareRationWithSquad(null, fromAutoShare: false);
-                            }
-                        }
-
-                        // Hotkey F9: Quick Order -> Squad Battle Cry & Focus Assault ("Боевой клич / Штурм")
-                        if (Input.GetKeyDown(KeyCode.F9))
-                        {
-                            EventLogRecorder.Log("INPUT", "Hotkey F9 -> CommandSquadBattleCry");
-                            SmartCombatAI.CommandSquadBattleCry(null);
-                        }
-
-                        // Hotkeys Alt+F / Alt+G / Alt+H: Sweep Loot, Cursor Fan & Healing Smoke
-                        if (altMod && Input.GetKeyDown(KeyCode.F))
-                        {
-                            EventLogRecorder.Log("INPUT", $"Hotkey Alt+F -> SweepNearbyLoot(r={CompanionConfigStore.LootSweepRadius:F0})");
-                            AutoLootSystem.CommandSweepNearbyLoot(null, CompanionConfigStore.LootSweepRadius);
-                        }
-                        if (altMod && Input.GetKeyDown(KeyCode.G))
-                        {
-                            EventLogRecorder.Log("INPUT", "Hotkey Alt+G -> IssueMoveToCursorOrder");
-                            FieldTacticsSystem.IssueMoveToCursorOrder(null);
-                        }
-                        if (altMod && Input.GetKeyDown(KeyCode.H))
-                        {
-                            EventLogRecorder.Log("INPUT", "Hotkey Alt+H -> CommandTacticalHealingSmoke");
-                            FieldTacticsSystem.CommandTacticalHealingSmoke(null);
-                        }
-                    }
-                }
+                if (CompanionEquipmentAccess.PollOpened()) SmartCompanionsUI.ShowMainWindow = false;
+                else SquadHotkeys.Update();
 
                 if (SmartCompanionsRuntimeGate.IsGameplayWorldReady())
                 {
@@ -469,6 +384,7 @@ namespace ZedZone.SmartCompanions
             {
                 if (hasFocus)
                     SmartCompanionsInput.OnFocusRegained();
+                else SquadHotkeys.Cancel();
             }
             catch (Exception e)
             {

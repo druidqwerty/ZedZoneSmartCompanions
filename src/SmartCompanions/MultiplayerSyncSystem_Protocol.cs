@@ -139,21 +139,53 @@ namespace ZedZone.SmartCompanions
             catch { }
         }
 
-        public static void BroadcastCompanionDownedState(string npcGuid, bool isDowned)
+        public static void BroadcastCompanionDownedState(string npcGuid, bool isDowned) =>
+            UpdateCompanionAid(npcGuid, null, isDowned);
+
+        internal static void UpdateCompanionAid(string npcGuid, string characterId, bool isDowned, bool expired = false)
         {
-            if (string.IsNullOrEmpty(npcGuid)) return;
+            if (string.IsNullOrEmpty(npcGuid) || IsMultiplayerClient) return;
             try
             {
-                var st = CompanionConfigStore.GetOrCreateCompanion(npcGuid);
-                st.IsDownedInMp = isDowned;
-                // Check IsMultiplayerHost directly (never suppressed by MultiplayerTeammateAidPatches)
-                if (IsMultiplayerHost)
+                // When a downed agent unloads, the recovery callback may only know
+                // the character ID. Keep the original NPC key for the whole episode.
+                if (!isDowned)
                 {
-                    string safeGuid = npcGuid.Replace("|", "/");
-                    BroadcastPacketFromHost($"NPC_DOWNED|{safeGuid}|{(isDowned ? 1 : 0)}");
+                    string id = string.IsNullOrEmpty(characterId) ? npcGuid : characterId;
+                    foreach (var known in CompanionConfigStore.CompanionStates.Values)
+                        if (known.IsDownedInMp && string.Equals(known.DownedCharacterId, id, StringComparison.OrdinalIgnoreCase))
+                        {
+                            npcGuid = known.NpcGuid;
+                            break;
+                        }
                 }
+                var st = CompanionConfigStore.GetOrCreateCompanion(npcGuid);
+                if (!string.IsNullOrEmpty(characterId)) st.DownedCharacterId = characterId;
+                st.IsDownedInMp = isDowned;
+                if (IsMultiplayerHost) BroadcastPacketFromHost(DownedPacket(st, expired));
+                if (!isDowned) st.DownedCharacterId = null;
             }
             catch { }
+        }
+
+        internal static bool InReviveReach(HumanCharacterController rescuer, HumanCharacterController target)
+        {
+            if (!Il2CppSafe.IsAliveUnity(rescuer) || !Il2CppSafe.IsAliveUnity(target) || rescuer.deadFlag || target.deadFlag ||
+                rescuer.Pointer == target.Pointer || !Il2CppSafe.IsAlive(rescuer.characterData) || !Il2CppSafe.IsAlive(target.characterData) ||
+                rescuer.characterData.zLevel != target.characterData.zLevel || CharacterAidManager.IsDowned(rescuer)) return false;
+            return Vector2.Distance(rescuer.transform.position, target.transform.position) <= 4.6f;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static HumanCharacterController GetRemoteRescuer(NetPeer peer)
+        {
+            if (!IsMultiplayerHost || !Il2CppSafe.IsAlive(peer)) return null;
+            var net = NetworkManager.instance;
+            var sync = NetPlayerSync.instance;
+            if (!Il2CppSafe.IsAliveUnity(net) || !Il2CppSafe.IsAliveUnity(sync)) return null;
+            int id = net.GetPeerPlayerId(peer);
+            return id != net.localPlayerId && sync.IsRemoteInWorld(id) && sync.TryGetRemoteController(id, out var remote)
+                ? remote : null;
         }
 
         public static bool RequestReviveCompanion(GOAPAgent ag, CompanionRuntimeState st)
@@ -165,13 +197,13 @@ namespace ZedZone.SmartCompanions
                 var localPlayer = GameController.instance?.playerCharacter;
                 if (!Il2CppSafe.IsAliveUnity(localPlayer) || localPlayer.deadFlag)
                     return false;
-                float dist = Vector2.Distance(localPlayer.transform.position, ag.humanCharacter.transform.position);
-                if (dist > 4.6f)
+                if (!InReviveReach(localPlayer, ag.humanCharacter) || !PetOwnership.CanManageAsCompanion(ag.npcData, ag))
                     return false;
 
                 string guid = ag.npcData.npcGUID ?? st?.NpcGuid ?? "";
                 if (IsMultiplayerClient)
                 {
+                    guid = DownedGuid(guid, ag.humanCharacter.characterData.characterId);
                     if (string.IsNullOrEmpty(guid)) return false;
                     string safeGuid = guid.Replace("|", "/");
                     string safeCaller = (GetLocalPlayerCharacterId() ?? "").Replace("|", "/");
@@ -193,31 +225,22 @@ namespace ZedZone.SmartCompanions
             if (!Il2CppSafe.IsAliveUnity(hc) || hc.deadFlag) return false;
             try
             {
+                // A delayed or repeated request must not heal a standing NPC. Only
+                // the host's native aid manager owns HP and the actual downed state.
                 var aidMgr = CharacterAidManager.instance;
-                float pct = 0.35f;
-                try { pct = Mathf.Max(0.35f, CharacterAidManager.revivePercent); } catch { }
-
-                if (Il2CppSafe.IsAlive(aidMgr) && CharacterAidManager.IsDowned(hc))
-                {
-                    aidMgr.ExitDowned(hc, pct, rescuer);
-                }
-                else
-                {
-                    if (hc.weaponHolsteredByDowned)
-                        hc.NetExitDowned(pct);
-                    var status = hc.characterData?.characterStatusData;
-                    if (Il2CppSafe.IsAlive(status))
-                    {
-                        float maxHp = status.maxhp > 0f ? status.maxhp : 100f;
-                        status.hp = Mathf.Max(status.hp, maxHp * pct);
-                        hc.hp = status.hp;
-                    }
-                }
-                if (st != null)
-                {
-                    st.IsDownedInMp = false;
-                    BroadcastCompanionDownedState(st.NpcGuid, false);
-                }
+                if (IsMultiplayerClient || !Il2CppSafe.IsAlive(aidMgr) || !InReviveReach(rescuer, hc) ||
+                    !CharacterAidManager.IsDowned(hc) || !MultiplayerTeammateAidPatches.IsNonPlayerNpcForAid(hc)) return false;
+                var agent = hc.GetCachedGOAPAgent();
+                if (!Il2CppSafe.IsAliveUnity(agent) || !PetOwnership.CanManageAsCompanion(agent.npcData, agent) ||
+                    agent.npcData.isBandit || st == null || st.IsDismissedOrNotInTeam ||
+                    !string.Equals(st.NpcGuid, agent.npcData.npcGUID, StringComparison.OrdinalIgnoreCase) ||
+                    (!agent.IsPlayerTeammate() && !IsNpcInAnyActivePlayerTeam(agent.npcData, st.OwnerCharacterId))) return false;
+                float pct = Mathf.Max(0.35f, CharacterAidManager.revivePercent);
+                aidMgr.ExitDowned(hc, pct, rescuer);
+                if (CharacterAidManager.IsDowned(hc)) return false;
+                // ExitDowned synchronously fires our postfix on 1.1.5. Only send a
+                // fallback when the state still needs clearing (e.g. missing hook).
+                if (st.IsDownedInMp) BroadcastCompanionDownedState(st.NpcGuid, false);
                 return true;
             }
             catch { return false; }
@@ -290,6 +313,16 @@ namespace ZedZone.SmartCompanions
             catch { }
         }
 
+        // Client loot orders are executed at the host's radius. Keep the client's
+        // own saved setting untouched so leaving a game restores their solo choice.
+        internal static float? HostLootRadius { get; private set; }
+
+        internal static void SyncLootRadius()
+        {
+            if (IsMultiplayerHost)
+                BroadcastPacketFromHost("LOOT_RADIUS|" + CompanionConfigStore.LootSweepRadius.ToString("F1", CultureInfo.InvariantCulture));
+        }
+
         public static void SyncBaseWorkPause(bool paused)
         {
             if (!IsMultiplayerOnline) return;
@@ -337,12 +370,13 @@ namespace ZedZone.SmartCompanions
                     SyncBoxRuleChange(r, null);
                 }
                 BroadcastPacketFromHost("PAUSE|" + (CompanionConfigStore.BaseWorkPaused ? "1" : "0"));
+                SyncLootRadius();
                 BroadcastPacketFromHost($"TACTICS|{(int)CompanionConfigStore.ActiveFormation}|{(int)CompanionConfigStore.FollowDistance}");
                 foreach (var kv in CompanionConfigStore.CompanionStates)
                 {
                     SyncCompanionStateChange(kv.Value, bumpRevision: false);
                     if (kv.Value != null && kv.Value.IsDownedInMp && !string.IsNullOrEmpty(kv.Value.NpcGuid))
-                        BroadcastPacketFromHost($"NPC_DOWNED|{kv.Value.NpcGuid.Replace("|", "/")}|1");
+                        BroadcastPacketFromHost(DownedPacket(kv.Value));
                 }
             }
             catch { }
@@ -422,6 +456,15 @@ namespace ZedZone.SmartCompanions
                     if (receivedOnHost)
                         BroadcastPacketFromHost(body, senderPeer);
                     return true;
+                }
+
+                // Pets use native adoption/release and never inherit the human roster's owner.
+                if (parts.Length >= 2 && cmd is "NPC" or "NPC_DISMISS" or "NPC_DOWNED" or "REVIVE_NPC")
+                {
+                    if (string.IsNullOrWhiteSpace(parts[1])) return true;
+                    var active = GOAPNPCManager.instance?.activeNPCs;
+                    if (active != null && active.TryGetValue(parts[1], out var known) && Il2CppSafe.IsAliveUnity(known) &&
+                        !PetOwnership.CanManageAsCompanion(known.npcData, known)) return true;
                 }
 
                 if (cmd == "NPC_DISMISS" && parts.Length >= 2)
@@ -587,60 +630,39 @@ namespace ZedZone.SmartCompanions
                     return true;
                 }
 
+                if (cmd == "LOOT_RADIUS")
+                {
+                    if (!receivedOnHost && parts.Length == 2 &&
+                        float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float radius) &&
+                        float.IsFinite(radius) && radius >= 10f && radius <= 60f) HostLootRadius = radius;
+                    return true;
+                }
+
                 if (cmd == "LOOT" && receivedOnHost)
                 {
-                    AutoLootSystem.CommandSweepNearbyLoot(null, 20f);
+                    AutoLootSystem.CommandSweepNearbyLoot(null, CompanionConfigStore.LootSweepRadius);
                     return true;
                 }
 
                 if (cmd == "NPC_DOWNED" && parts.Length >= 3)
                 {
-                    string guid = parts[1];
-                    bool downed = parts[2] == "1";
-                    if (!string.IsNullOrEmpty(guid))
-                    {
-                        var st = CompanionConfigStore.GetOrCreateCompanion(guid);
-                        st.IsDownedInMp = downed;
-                        if (!receivedOnHost)
-                        {
-                            var squad = SmartChatterSystem.GetActiveTeammateAgents();
-                            for (int i = 0; i < squad.Count; i++)
-                            {
-                                var ag = squad[i];
-                                if (!Il2CppSafe.IsAliveUnity(ag) || !Il2CppSafe.IsAlive(ag.npcData) || !Il2CppSafe.IsAliveUnity(ag.humanCharacter))
-                                    continue;
-                                if (!string.Equals(ag.npcData.npcGUID, guid, StringComparison.OrdinalIgnoreCase))
-                                    continue;
-                                try
-                                {
-                                    if (downed && !ag.humanCharacter.weaponHolsteredByDowned)
-                                        ag.humanCharacter.NetEnterDowned();
-                                    else if (!downed && ag.humanCharacter.weaponHolsteredByDowned)
-                                        ag.humanCharacter.NetExitDowned(0.35f);
-                                }
-                                catch { }
-                                break;
-                            }
-                        }
-                    }
+                    if (receivedOnHost || parts[2] is not ("0" or "1" or "2")) return true;
+                    ReceiveAid(parts[1], parts.Length >= 4 ? parts[3] : "", parts[2]);
                     return true;
                 }
 
                 if (cmd == "REVIVE_NPC" && parts.Length >= 2 && receivedOnHost)
                 {
                     string guid = parts[1];
-                    string rescuerId = parts.Length >= 3 ? parts[2] : "";
-                    if (!string.IsNullOrEmpty(guid) && GOAPNPCManager.instance?.activeNPCs != null &&
+                    // The sending peer identifies the rescuer. A name/ID from a chat
+                    // packet must never substitute a different player or the host.
+                    var rescuer = GetRemoteRescuer(senderPeer);
+                    if (Il2CppSafe.IsAliveUnity(rescuer) && GOAPNPCManager.instance?.activeNPCs != null &&
                         GOAPNPCManager.instance.activeNPCs.TryGetValue(guid, out var ag) &&
-                        Il2CppSafe.IsAliveUnity(ag) && Il2CppSafe.IsAliveUnity(ag.humanCharacter))
+                        Il2CppSafe.IsAliveUnity(ag) && Il2CppSafe.IsAliveUnity(ag.humanCharacter) &&
+                        CompanionConfigStore.CompanionStates.TryGetValue(guid, out var st))
                     {
-                        var rescuer = ResolveLeaderController(rescuerId, out _);
-                        if (!Il2CppSafe.IsAliveUnity(rescuer) ||
-                            Vector2.Distance(rescuer.transform.position, ag.humanCharacter.transform.position) <= 6.5f)
-                        {
-                            var st = CompanionConfigStore.GetOrCreateCompanion(guid, CompanionConfigStore.GetCharacterDisplayName(ag.npcData?.characterData));
-                            PerformHostOrLocalCompanionRevive(ag.humanCharacter, st, rescuer ?? GameController.instance?.playerCharacter);
-                        }
+                        PerformHostOrLocalCompanionRevive(ag.humanCharacter, st, rescuer);
                     }
                     return true;
                 }

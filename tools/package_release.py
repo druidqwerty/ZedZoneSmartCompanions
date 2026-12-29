@@ -5,6 +5,7 @@ Usage: python tools/package_release.py <version> [<dll path>]
 from pathlib import Path
 import hashlib
 import json
+import re
 import shutil
 import sys
 import zipfile
@@ -21,10 +22,14 @@ def digest(path):
 
 
 def main():
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", VERSION):
+        raise SystemExit("Expected a numeric release version.")
     report = REPORT.read_text(encoding="utf-8-sig")
     dll_hash = digest(DLL)
-    if "RELEASE_READY: true" not in report or dll_hash not in report:
-        raise SystemExit("Verification must approve the exact DLL SHA-256 before packaging.")
+    for key, expected in (("RELEASE_READY", "true"), ("PRODUCTION_DLL_SHA256", dll_hash)):
+        matches = [line for line in report.splitlines() if line.lstrip().startswith(key + ":")]
+        if matches != [f"{key}: {expected}"]:
+            raise SystemExit(f"Require exactly one matching {key} field in the verification report.")
     notes = NOTES.read_text(encoding="utf-8-sig")
     if "Candidate verification is pending" in notes or "Проверка кандидата не завершена" in notes:
         raise SystemExit("Replace pending release-note paragraphs with final verification evidence.")
@@ -39,10 +44,12 @@ def main():
     if f'PluginVersion = "{VERSION}"' not in source_plugin.read_text(encoding="utf-8-sig"):
         raise SystemExit("Wrong plugin version.")
 
-    # Only single-folder project Workshop staging is mutated; remove any legacy duplicate Mods/ tree.
-    legacy_dup = ROOT / "workshop/Contents/Mods"
-    if legacy_dup.exists():
-        shutil.rmtree(legacy_dup)
+    # Do not publish loose files, test harnesses, or a second copy of this plugin.
+    contents = ROOT / "workshop/Contents"
+    allowed = {canonical, canonical.with_name("SmartCompanions.dll")}
+    for p in contents.rglob("*"):
+        if p.is_symlink() or (p.is_file() and p not in allowed):
+            raise SystemExit(f"Unexpected staging file: {p}")
     target = ROOT / "workshop/Contents/SmartCompanions"
     target.mkdir(parents=True, exist_ok=True)
     shutil.copy2(DLL, target / "SmartCompanions.dll")
@@ -53,22 +60,24 @@ def main():
     files = ["README.md", "README_RU.md", "README_CN.md", "LICENSE",
              str(REPORT.relative_to(ROOT)), str(NOTES.relative_to(ROOT)),
              "docs/preview.png"]
-    for evidence in sorted((ROOT / "docs").glob(f"*-{VERSION}.json")):
-        if not evidence.name.startswith(("publication-", "steam-verification-")):
-            files.append(str(evidence.relative_to(ROOT)))
-    for evidence in sorted((ROOT / "docs").glob(f"*{VERSION}*.log")):
-        files.append(str(evidence.relative_to(ROOT)))
-    for picture in sorted((ROOT / "docs/images").glob(f"ui-{VERSION}-*.png")):
-        files.append(str(picture.relative_to(ROOT)))
-
+    # Whitelist release files. Never glob local player logs or unreviewed screenshots.
+    payload = [(DLL, "Mods/SmartCompanions/SmartCompanions.dll"),
+               (canonical, "Mods/SmartCompanions/mod.json")]
+    payload.extend((ROOT / name, Path(name).as_posix()) for name in files)
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
     archive = dist / f"ZedZoneSmartCompanions-{VERSION}.zip"
-    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(DLL, "Mods/SmartCompanions/SmartCompanions.dll")
-        z.write(canonical, "Mods/SmartCompanions/mod.json")
-        for name in files:
-            z.write(ROOT / name, name.replace("\\", "/"))
+    # Fixed UTC-independent timestamps and stored entries make this reproducible
+    # across Python/zlib versions and Windows checkout settings.
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_STORED) as z:
+        for path, name in payload:
+            entry = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            data = path.read_bytes()
+            if path.suffix not in (".dll", ".png"):
+                data = data.replace(b"\r\n", b"\n")
+            z.writestr(entry, data)
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
         assert hashlib.sha256(z.read("Mods/SmartCompanions/SmartCompanions.dll")).hexdigest() == dll_hash

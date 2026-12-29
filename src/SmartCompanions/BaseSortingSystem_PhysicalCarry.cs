@@ -221,9 +221,9 @@ namespace ZedZone.SmartCompanions
                 // 3. Only include LootInventoryPanel.CurrentOpenInventoryData if LootInventoryPanel is ACTUALLY open!
                 // Never read LootInventoryPanel.instance (which instantiates the prefab when null); always read _instance!
                 var openPanel = LootInventoryPanel._instance;
-                var openInv = LootInventoryPanel.CurrentOpenInventoryData;
-                if (Il2CppSafe.IsAliveUnity(openPanel) && openPanel.gameObject.activeInHierarchy &&
-                    Il2CppSafe.IsAlive(openInv) && !openInv.isPlayerInventory && seenInvs.Add(openInv.Pointer))
+                var openInv = Il2CppSafe.IsAliveUnity(openPanel) && openPanel.gameObject.activeInHierarchy
+                    ? LootInventoryPanel.CurrentOpenInventoryData : null;
+                if (Il2CppSafe.IsAlive(openInv) && !openInv.isPlayerInventory && seenInvs.Add(openInv.Pointer))
                 {
                     var openTobj = FindTerrainObjectByInventory(openInv);
                     Vector2 openPos = Il2CppSafe.IsAliveUnity(openTobj)

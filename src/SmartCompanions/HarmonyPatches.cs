@@ -90,7 +90,7 @@ namespace ZedZone.SmartCompanions
                     return true;
                 case "OpenSmartHub":
                 case OpenHub:
-                    label = CompanionConfigStore.L(lang, "Панель [F8]", "Squad Panel [F8]", "队友面板 [F8]");
+                    label = CompanionConfigStore.L(lang, "Панель", "Squad Panel", "队友面板") + SquadHotkeys.Hint(Shortcut.Hub);
                     return true;
                 case "EmergencyAid":
                 case EmergencyAid:
@@ -106,7 +106,7 @@ namespace ZedZone.SmartCompanions
                     return true;
                 case "SquadBattleCry":
                 case BattleCry:
-                    label = CompanionConfigStore.L(lang, "Боевой клич [F9]", "Battle Cry [F9]", "战吼 [F9]");
+                    label = CompanionConfigStore.L(lang, "Боевой клич", "Battle Cry", "战吼") + SquadHotkeys.Hint(Shortcut.Rally);
                     return true;
                 case "HoldPositionHere":
                 case HoldHere:
@@ -134,7 +134,7 @@ namespace ZedZone.SmartCompanions
                     return true;
                 case "MoveToCursorPoint":
                 case MoveToCursor:
-                    label = CompanionConfigStore.L(lang, "К точке [Alt+G]", "Move Here [Alt+G]", "前往此处 [Alt+G]");
+                    label = CompanionConfigStore.L(lang, "К точке", "Move Here", "前往此处") + SquadHotkeys.Hint(Shortcut.Move);
                     return true;
                 case "ThrowSafeGrenade":
                 case SafeGrenade:
@@ -142,7 +142,7 @@ namespace ZedZone.SmartCompanions
                     return true;
                 case "ThrowHealingSmoke":
                 case HealSmoke:
-                    label = CompanionConfigStore.L(lang, "Лечебный дым [Alt+H]", "Heal Smoke [Alt+H]", "治疗烟雾 [Alt+H]");
+                    label = CompanionConfigStore.L(lang, "Лечебный дым", "Heal Smoke", "治疗烟雾") + SquadHotkeys.Hint(Shortcut.Smoke);
                     return true;
                 default:
                     label = null;
@@ -172,7 +172,7 @@ namespace ZedZone.SmartCompanions
 
             if (commandStr.EndsWith("SweepNearbyLoot", StringComparison.OrdinalIgnoreCase))
             {
-                AutoLootSystem.CommandSweepNearbyLoot(agent, 20f);
+                AutoLootSystem.CommandSweepNearbyLoot(agent, CompanionConfigStore.LootSweepRadius);
                 return true;
             }
 
@@ -849,7 +849,7 @@ namespace ZedZone.SmartCompanions
         {
             try
             {
-                if (!__result && Il2CppSafe.IsAliveUnity(__instance) && Il2CppSafe.IsAlive(__instance.npcData))
+                if (!__result && Il2CppSafe.IsAliveUnity(__instance) && PetOwnership.CanManageAsCompanion(__instance.npcData, __instance))
                 {
                     if (CompanionConfigStore.CompanionStates.TryGetValue(__instance.npcData.npcGUID ?? "", out var st) &&
                         st != null && st.IsDismissedOrNotInTeam)
@@ -869,11 +869,11 @@ namespace ZedZone.SmartCompanions
 
         [HarmonyPatch(typeof(CharacterData), nameof(CharacterData.RemoveTeamNPC))]
         [HarmonyPostfix]
-        public static void CharacterData_RemoveTeamNPC_Postfix(GOAPNPCData npcData)
+        public static void CharacterData_RemoveTeamNPC_Postfix(GOAPNPCData npcData, bool __result)
         {
             try
             {
-                if (!IsInGameSessionActive()) return;
+                if (!__result || !IsInGameSessionActive()) return;
                 MultiplayerSyncSystem.OnCompanionDismissed(npcData);
             }
             catch { }
@@ -1662,7 +1662,7 @@ namespace ZedZone.SmartCompanions
                 if (!IsNonPlayerNpcForAid(__0)) return;
                 string guid = ResolveNpcGuid(__0);
                 if (!string.IsNullOrEmpty(guid))
-                    MultiplayerSyncSystem.BroadcastCompanionDownedState(guid, true);
+                    MultiplayerSyncSystem.UpdateCompanionAid(guid, __0.characterData?.characterId, true);
             }
             catch { }
         }
@@ -1676,7 +1676,7 @@ namespace ZedZone.SmartCompanions
                 if (!IsNonPlayerNpcForAid(__0)) return;
                 string guid = ResolveNpcGuid(__0);
                 if (!string.IsNullOrEmpty(guid))
-                    MultiplayerSyncSystem.BroadcastCompanionDownedState(guid, false);
+                    MultiplayerSyncSystem.UpdateCompanionAid(guid, __0.characterData?.characterId, false);
             }
             catch { }
         }
@@ -1690,7 +1690,7 @@ namespace ZedZone.SmartCompanions
                 if (!IsNonPlayerNpcForAid(__0)) return;
                 string guid = ResolveNpcGuid(__0);
                 if (!string.IsNullOrEmpty(guid))
-                    MultiplayerSyncSystem.BroadcastCompanionDownedState(guid, false);
+                    MultiplayerSyncSystem.UpdateCompanionAid(guid, __0.characterData?.characterId, false, expired: true);
             }
             catch { }
         }

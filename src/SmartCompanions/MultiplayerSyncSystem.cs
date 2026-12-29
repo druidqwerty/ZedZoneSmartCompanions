@@ -213,6 +213,11 @@ namespace ZedZone.SmartCompanions
 
             float now = Time.unscaledTime;
             bool online = IsMultiplayerOnline;
+            if (!online || !IsMultiplayerClient)
+            {
+                ClearRemoteAid();
+                HostLootRadius = null;
+            }
             int remoteCount = 0;
             try { remoteCount = NetPlayerSync.remotePlayerCount; } catch { }
 

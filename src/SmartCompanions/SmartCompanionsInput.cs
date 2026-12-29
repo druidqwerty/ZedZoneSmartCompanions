@@ -229,7 +229,7 @@ namespace ZedZone.SmartCompanions
                 if (!SmartCompanionsRuntimeGate.IsGameplayWorldReady()) return false;
                 if (IsEndingSequenceBusySafe()) return false;
                 if (!IsLocalPlayerAliveSafe()) return false;
-                if (IsTypingChatSafe()) return false;
+                if (IsTextEntryActive() || CompanionEquipmentAccess.IsGearScreenOpen()) return false;
                 if (GUIUtility.keyboardControl != 0) return false;
                 return true;
             }
@@ -259,11 +259,8 @@ namespace ZedZone.SmartCompanions
             try
             {
                 if (!CanProcessSortBaseHotkey()) return false;
-                // Allow F7 (Sort/Unload Base) even while LootInventoryPanel._instance is open;
-                // keep other world order hotkeys gated while loot panel is open.
-                if (IsLootInventoryPanelActiveSafe())
-                    return Input.GetKeyDown(KeyCode.F7);
-                return true;
+                // Sorting has a separate gate. A second key must not let other orders through.
+                return !IsLootInventoryPanelActiveSafe();
             }
             catch
             {
@@ -357,10 +354,25 @@ namespace ZedZone.SmartCompanions
             catch { return false; }
         }
 
-        private static bool IsTypingChatSafe()
+        internal static bool IsTextEntryActive()
         {
-            try { return ReadIsTypingChat(); }
-            catch { return false; }
+            try { if (ReadIsTypingChat()) return true; } catch { }
+            try { if (ReadInlineRename()) return true; } catch { }
+            try { if (ReadNativeKeyCapture()) return true; } catch { }
+            try { return ReadTextInput(); } catch { return false; }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool ReadInlineRename() => InlineRenameField.IsTyping;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool ReadNativeKeyCapture() => KeyMappingPanel.IsCapturingOrJustEnded;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool ReadTextInput()
+        {
+            var input = CharacterInput.instance;
+            return Il2CppSafe.IsAliveUnity(input) && input.isInputingText;
         }
 
         private static bool IsLootInventoryPanelActiveSafe()

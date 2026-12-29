@@ -64,7 +64,7 @@ namespace ZedZone.SmartCompanions
                         var agent = kv.Value;
                         if (!Il2CppSafe.IsAliveUnity(agent) || !Il2CppSafe.IsAlive(agent.npcData) || !Il2CppSafe.IsAliveUnity(agent.humanCharacter))
                             continue;
-                        if (agent.humanCharacter.deadFlag) continue;
+                        if (agent.humanCharacter.deadFlag || !PetOwnership.CanManageAsCompanion(agent.npcData, agent)) continue;
 
                         bool isTeammate = false;
                         try

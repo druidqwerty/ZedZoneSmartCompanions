@@ -465,6 +465,7 @@ namespace ZedZone.SmartCompanions
         public Vector2 TransientVehicleHoldPos = Vector2.zero;
         public int TransientVehicleHoldZ = 0;
         public bool IsDownedInMp = false;
+        internal string DownedCharacterId; // runtime only, for recovery after the agent unloads
         public float NarrowYieldStartedAt = -999f;
         public float NarrowYieldCooldownUntil = -999f;
 
@@ -844,6 +845,7 @@ namespace ZedZone.SmartCompanions
             BaseWorkPaused = false;
             BasePriorityMode = BaseWorkPriority.SortFirst;
             LootSweepRadius = 24f;
+            MultiplayerSyncSystem.SyncLootRadius();
             LootZonePinned = false;
             LootZoneCenter = Vector2.zero;
             LootZoneFloor = 0;
@@ -863,6 +865,7 @@ namespace ZedZone.SmartCompanions
             BaseScanRadius = 48f;
             MaxTeamSize = 0;
             RequireAltForRationHotkey = false;
+            SquadHotkeys.Map.Reset();
             UiScale = 0f;
             try { if (!IsAvoExpandedLoaded()) CharacterData.maxTeamNPCNumber = 3; } catch { }
 
@@ -1005,9 +1008,9 @@ namespace ZedZone.SmartCompanions
         {
             return ch switch
             {
-                SquadFireteam.Alpha => L(lang, "Альфа [Alt+2]", "Alpha [Alt+2]", "A组 [Alt+2]"),
-                SquadFireteam.Bravo => L(lang, "Браво [Alt+3]", "Bravo [Alt+3]", "B组 [Alt+3]"),
-                _                   => L(lang, "Все [Alt+1]",   "All [Alt+1]",   "全队 [Alt+1]")
+                SquadFireteam.Alpha => L(lang, "Альфа", "Alpha", "A组") + SquadHotkeys.Hint(Shortcut.Alpha),
+                SquadFireteam.Bravo => L(lang, "Браво", "Bravo", "B组") + SquadHotkeys.Hint(Shortcut.Bravo),
+                _ => L(lang, "Все", "All", "全队") + SquadHotkeys.Hint(Shortcut.All)
             };
         }
 
@@ -1119,6 +1122,7 @@ namespace ZedZone.SmartCompanions
             sb.AppendLine($"SET|BaseScanRadius|{BaseScanRadius.ToString("F1", CultureInfo.InvariantCulture)}");
             sb.AppendLine($"SET|MaxTeamSize|{MaxTeamSize}");
             sb.AppendLine($"SET|RequireAltForRationHotkey|{RequireAltForRationHotkey}");
+            SquadHotkeys.Map.AppendTo(sb);
             sb.AppendLine($"SET|UiViewportWidth|{UiViewportWidth.ToString("F2", CultureInfo.InvariantCulture)}");
             sb.AppendLine($"SET|UiViewportHeight|{UiViewportHeight.ToString("F2", CultureInfo.InvariantCulture)}");
             sb.AppendLine($"SET|UiScale|{UiScale.ToString("F2", CultureInfo.InvariantCulture)}");
@@ -1246,7 +1250,7 @@ namespace ZedZone.SmartCompanions
                     else if (key == "AutoRepairMode" && int.TryParse(val, out var arInt)) AutoRepairMode = (GearAutoRepairMode)Mathf.Clamp(arInt, 0, 3);
                     else if (key == "AutoRepairMode" && Enum.TryParse<GearAutoRepairMode>(val, true, out var arEnum)) AutoRepairMode = arEnum;
                     else if (key == "BasePriorityMode" && int.TryParse(val, out var bpInt)) BasePriorityMode = (BaseWorkPriority)Mathf.Clamp(bpInt, 0, 2);
-                    else if (key == "LootSweepRadius" && float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out var lsr)) LootSweepRadius = Mathf.Clamp(lsr, 10f, 60f);
+                    else if (key == "LootSweepRadius" && float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out var lsr) && float.IsFinite(lsr)) LootSweepRadius = Mathf.Clamp(lsr, 10f, 60f);
                     else if (key == "AllowSpendRareFood" && bool.TryParse(val, out var bRareF)) AllowSpendRareFood = bRareF;
                     else if (key == "AllowSpendRareMeds" && bool.TryParse(val, out var bRareM)) AllowSpendRareMeds = bRareM;
                     else if (key == "AllowSpendRareAmmo" && bool.TryParse(val, out var bRareA)) AllowSpendRareAmmo = bRareA;
@@ -1400,6 +1404,7 @@ namespace ZedZone.SmartCompanions
                     };
                 }
             }
+            SquadHotkeys.Map.Load(lines, RequireAltForRationHotkey, IsAvoExpandedLoaded());
         }
     }
 }

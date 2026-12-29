@@ -1,5 +1,6 @@
 param(
-    [string]$DllPath = "src\SmartCompanions\bin\SmartCompanions.dll"
+    [string]$DllPath = "src\SmartCompanions\bin\SmartCompanions.dll",
+    [string]$CecilPath = "G:\Steam\steamapps\common\ZED ZONE\BepInEx\core\Mono.Cecil.dll"
 )
 
 $ErrorActionPreference = "Stop"
@@ -17,8 +18,7 @@ if (-not (Test-Path -LiteralPath $resolvedPath)) {
     throw "Target DLL not found: $resolvedPath"
 }
 
-$cecilPath = "G:\Steam\steamapps\common\ZED ZONE\BepInEx\core\Mono.Cecil.dll"
-if (-not (Test-Path -LiteralPath $cecilPath)) {
+if (-not (Test-Path -LiteralPath $CecilPath -PathType Leaf)) {
     throw "Mono.Cecil.dll not found at: $cecilPath"
 }
 

@@ -111,6 +111,10 @@ namespace ZedZone.SmartCompanions.LiveSmoke
     internal static class NoCloud { static bool Prefix() => false; }
     [HarmonyPatch(typeof(CompanionConfigStore), nameof(CompanionConfigStore.Save))]
     internal static class NoModConfigWrite { static bool Prefix() => false; }
+    // Keep the CLI's windowed dimensions instead of switching to the player's
+    // saved fullscreen resolution halfway through unfocused initialization.
+    [HarmonyPatch(typeof(WindowManager), nameof(WindowManager.ApplyDisplaySettings))]
+    internal static class KeepLabWindowed { static bool Prefix() => false; }
     [HarmonyPatch(typeof(GameController), nameof(GameController.UpdateFocusAutoPause))]
     internal static class KeepLabRunning { static void Prefix(ref bool hasFocus) { hasFocus = true; } }
     [HarmonyPatch(typeof(GameController), "get_isSoftPaused")]
@@ -178,6 +182,7 @@ namespace ZedZone.SmartCompanions.LiveSmoke
                     if (Time.realtimeSinceStartup < 9f || !GameController.initFinishFlag) return;
                     foreach (var p in new[]{GameConfigs.gameDataSavingPath,GameConfigs.mapDataSavingPath,GameConfigs.gameSettingsDataSavingPath})
                         if (!Path.GetFullPath(p).StartsWith(LiveSmokePlugin.Lab,StringComparison.OrdinalIgnoreCase)) throw new Exception("Unredirected save path: " + p);
+                    Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
                     var path = Directory.GetFiles(Path.Combine(LiveSmokePlugin.Lab,"GameData","GameData"),"*.game").OrderByDescending(File.GetLastWriteTimeUtc).First();
                     NativeAddressDump.Write();
                     var data = GameDataManager.instance.LoadGameDataFromPath(path);
@@ -194,8 +199,10 @@ namespace ZedZone.SmartCompanions.LiveSmoke
                     Time.timeScale=1f;
                     QualitySettings.vSyncCount=0;
                     Application.targetFrameRate=60;
-                    if (!SmartCompanionsRuntimeGate.IsGameplayWorldReady())
-                        return;
+                    // 1.1.5 may display the developer's system notice *before* the
+                    // world gate opens. Only the disposable lab may dismiss it.
+                    if (!_loaded && Time.realtimeSinceStartup - _started > 90f)
+                        throw new TimeoutException("World gate or notice still blocks the isolated load after 90 seconds");
                     var cp = GenericConfirmPanel._instance;
                     if (Il2CppSafe.IsAliveUnity(cp) && (cp.isVisible || Time.frameCount <= GenericConfirmPanel.s_lastHideFrame + 1))
                     {
@@ -205,6 +212,16 @@ namespace ZedZone.SmartCompanions.LiveSmoke
                             if (cp.onCancel != null) cp.OnCancelClick();
                             else if (cp.onRequiredDismiss != null) cp.OnConfirmClick();
                             else cp.Hide();
+                        }
+                        return;
+                    }
+                    if (!SmartCompanionsRuntimeGate.IsGameplayWorldReady())
+                    {
+                        if (Time.realtimeSinceStartup >= _nextReport)
+                        {
+                            _nextReport = Time.realtimeSinceStartup + 5f;
+                            var map = MapController.instance;
+                            LiveSmokePlugin.Logger.LogInfo($"[LiveLab] Waiting: readyData={gc.gameData.initFlag} mapReady={map?.dataInitialized} streaming={map?.terrainInitialStreamingDone} opaque={LoadingScreenState.IsLoadingOpaque} loadingInfo={Il2CppSafe.IsAliveUnity(LoadingInfoPanel._instance)} initPanel={GameInitPanel._instance?.gameObject.activeInHierarchy} transition={SmartCompanionsRuntimeGate.IsAnyLoadingScreenOrTransitionActive()}");
                         }
                         return;
                     }
@@ -251,6 +268,18 @@ namespace ZedZone.SmartCompanions.LiveSmoke
                     {
                         LiveSmokePlugin.Logger.LogInfo("[NativeEquipTrace] Diagnostic-only run complete; not an acceptance test.");
                         RequestQuit(0,"--sc-equip-trace complete",captureScreenshot:false);return;
+                    }
+                    if (AidChecks.Enabled)
+                    {
+                        if (AidChecks.Tick()) RequestQuit(0, "AidChecks passed");
+                        return;
+                    }
+                    if (!EquipmentAccessChecks.Tick()) return;
+                    if (!EquipmentAccessChecks.Succeeded) { RequestQuit(1, "EquipmentAccessChecks failed"); return; }
+                    if (Environment.GetCommandLineArgs().Contains("--sc-equipment-input"))
+                    {
+                        RequestQuit(0, "Equipment input probe passed");
+                        return;
                     }
                     if(CombatLiveRegression.Tick())
                     {

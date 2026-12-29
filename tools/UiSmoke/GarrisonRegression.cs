@@ -110,9 +110,37 @@ namespace ZedZone.SmartCompanions.UiSmoke
                 };
                 MultiplayerSyncSystem.TryHandleIncomingChatPacket(downedMsg, null, receivedOnHost: false);
                 Assert(loaded.IsDownedInMp, "NPC_DOWNED|1 did not set IsDownedInMp on client");
+                Assert(MultiplayerSyncSystem.DownedGuid(testGuid, null) == testGuid, "Legacy GUID resolution");
+                downedMsg.text += "|late_character";
+                MultiplayerSyncSystem.TryHandleIncomingChatPacket(downedMsg, null, receivedOnHost: false);
+                Assert(MultiplayerSyncSystem.DownedGuid("puppet", "late_character") == testGuid, "Late puppet could not resolve host NPC GUID");
+                Assert(MultiplayerSyncSystem.DownedGuid("puppet", "unrelated") == null, "Unrelated puppet matched downed ally");
+                downedMsg.text = MultiplayerSyncSystem.PacketPrefix + $"NPC_DOWNED|{testGuid}|invalid";
+                MultiplayerSyncSystem.TryHandleIncomingChatPacket(downedMsg, null, receivedOnHost: false);
+                Assert(loaded.IsDownedInMp, "Invalid status cleared a downed ally");
                 downedMsg.text = MultiplayerSyncSystem.PacketPrefix + $"NPC_DOWNED|{testGuid}|0";
+                MultiplayerSyncSystem.TryHandleIncomingChatPacket(downedMsg, null, receivedOnHost: true);
+                Assert(loaded.IsDownedInMp, "Host accepted downed state from a client");
                 MultiplayerSyncSystem.TryHandleIncomingChatPacket(downedMsg, null, receivedOnHost: false);
                 Assert(!loaded.IsDownedInMp, "NPC_DOWNED|0 did not clear IsDownedInMp on client");
+                Assert(MultiplayerSyncSystem.DownedGuid(testGuid, "late_character") == null, "Stale late-puppet binding");
+                downedMsg.text = MultiplayerSyncSystem.PacketPrefix + $"NPC_DOWNED|{testGuid}|1|late_character";
+                MultiplayerSyncSystem.TryHandleIncomingChatPacket(downedMsg, null, false);
+                downedMsg.text = MultiplayerSyncSystem.PacketPrefix + "NPC_DOWNED|late_character|2";
+                MultiplayerSyncSystem.TryHandleIncomingChatPacket(downedMsg, null, false);
+                Assert(!loaded.IsDownedInMp && MultiplayerSyncSystem.DownedGuid(testGuid, "late_character") == null,
+                    "Expiry using the character ID did not clear the NPC GUID");
+
+                float ownRadius = CompanionConfigStore.LootSweepRadius;
+                downedMsg.text = MultiplayerSyncSystem.PacketPrefix + "LOOT_RADIUS|36.0";
+                MultiplayerSyncSystem.TryHandleIncomingChatPacket(downedMsg, null, false);
+                Assert(MultiplayerSyncSystem.HostLootRadius == 36f && CompanionConfigStore.LootSweepRadius == ownRadius, "Host radius overwrote client setting");
+                foreach (string invalid in new[] { "NaN", "Infinity", "900", "-2", "x" })
+                {
+                    downedMsg.text = MultiplayerSyncSystem.PacketPrefix + "LOOT_RADIUS|" + invalid;
+                    MultiplayerSyncSystem.TryHandleIncomingChatPacket(downedMsg, null, false);
+                    Assert(MultiplayerSyncSystem.HostLootRadius == 36f, "Invalid loot radius accepted");
+                }
 
                 // 8. v3.0.2: ResetAllSettingsToDefault(preserveContainerRules: true) resets settings & doctrines while preserving marked chests and XP
                 const string testBoxId = "sc_v302_reset_box";

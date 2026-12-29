@@ -57,10 +57,12 @@ namespace ZedZone.SmartCompanions
                         "All your companions drop their current job; items stay in their backpacks", "你的队友放弃当前工作，物品留在他们背包里")), _btnStyle))
                 BaseWorkManager.CancelAll();
             if (GUI.Button(new Rect(bx + (w4 + 6f) * 2f, by, w4, 28f),
-                CompanionConfigStore.L(lang, "Сортировать [F7]", "Sort Base [F7]", "整理基地 [F7]"), _catOnStyle))
+                OrderCaption(CompanionConfigStore.L(lang, "Сортировать", "Sort Base", "整理基地"), Shortcut.Sort, w4), _catOnStyle))
                 BaseSortingSystem.CommandSortBase(null, null, instant: false);
-            if (GUI.Button(new Rect(bx + (w4 + 6f) * 3f, by, w4, 28f),
-                CompanionConfigStore.L(lang, $"Собрать лут ({CompanionConfigStore.LootSweepRadius:F0}м)",
+            bool client = MultiplayerSyncSystem.IsMultiplayerClient;
+            if (GUI.Button(new Rect(bx + (w4 + 6f) * 3f, by, w4, 28f), client
+                ? CompanionConfigStore.L(lang, "Запросить сбор у хоста", "Request host sweep", "请求主机搜刮")
+                : CompanionConfigStore.L(lang, $"Собрать лут ({CompanionConfigStore.LootSweepRadius:F0}м)",
                     $"Sweep Loot ({CompanionConfigStore.LootSweepRadius:F0}m)",
                     $"搜刮物资 ({CompanionConfigStore.LootSweepRadius:F0}米)"), _btnStyle))
                 AutoLootSystem.CommandSweepNearbyLoot(null, CompanionConfigStore.LootSweepRadius);
@@ -78,7 +80,13 @@ namespace ZedZone.SmartCompanions
             {
                 CompanionProfileSystem.CycleBaseWorkPriority();
             }
-            if (GUI.Button(new Rect(bx + (w4 + 6f), by, w4, 28f), UiTip(
+            if (client)
+            {
+                string radius = MultiplayerSyncSystem.HostLootRadius is float metres ? $"{metres:F0}" : "…";
+                GUI.Label(new Rect(bx + w4 + 6f, by, w4, 28f), CompanionConfigStore.L(lang,
+                    $"Радиус хоста: {radius} м", $"Host radius: {radius} m", $"主机半径：{radius} 米"), _catOffStyle);
+            }
+            else if (GUI.Button(new Rect(bx + (w4 + 6f), by, w4, 28f), UiTip(
                 CompanionConfigStore.L(lang, $"Лут: {CompanionConfigStore.LootSweepRadius:F0}м",
                     $"Loot: {CompanionConfigStore.LootSweepRadius:F0}m",
                     $"半径：{CompanionConfigStore.LootSweepRadius:F0}米"),

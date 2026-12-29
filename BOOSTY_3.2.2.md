@@ -1,42 +1,51 @@
-Title / Заголовок: ZED ZONE: Smart Companions — Умные напарники (v3.2.2)
+Title / Заголовок: ZED ZONE: Smart Companions — Tactical AI, Base Sorting & Autonomous Survival / Тактический ИИ напарников, сортировка базы и автономное выживание
 ---
+**ZED ZONE: Smart Companions** lets you take a fireteam on a raid while the others guard camp, sort supplies or maintain equipment. For ZED ZONE 1.1.5.
 
-[![Support development](https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/a889f354afa76bbae9852cd8a1b46520c73ddce1/docs/banner.png)](https://boosty.to/lrgpp)
+Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
-Enjoy the mod? Support development on Boosty.
+**Getting started**
 
-## ZED ZONE: Smart Companions (v3.2.2, Patch 1.0.20)
+- **Squad:** Open `F8` and choose a doctrine, formation or garrison post. Give each companion a role. `Alt+1/2/3` switches orders between everyone, Alpha and Bravo. Press `?` in the panel for a quick guide.
+- **Equipment:** Stand beside one of your companions on the same floor, outside a vehicle. Select Equipment on their card to open the original weapon and armor screen. Available in solo play and to the host for their own companions.
+- **Keyboard shortcuts:** Open Settings, select any of the 10 shortcuts and press a key, optionally with Ctrl, Alt or Shift. Reset shortcuts separately without losing squad or chest settings.
+- **Combat:** Send companions to your cursor, cover a sector, call for healing smoke or rally the squad. Companions help with ammunition and first aid. Revive eligible allies within 4.6 m on the same floor.
+- **Base work:** Tag destination chests by category, mark one Drop-off and press `F7`. Companions walk the route, unload bags and trunks, help with crops, refuel generators and rotate batteries. `Alt+F` orders a loot sweep. Set the radius in Work.
+- **Survival and maintenance:** Four repair modes for 18 equipped slots and items in bags. Companions manage food, water, masks, fever and sleep, ride in vehicles and tend to pets. The optional event log and Mark Bug button are in Settings.
 
-Turn recruited survivors into a reliable squad with tactical combat, physical scavenging, base logistics, automatic gear maintenance, built-in bug-report event logging, and 1,215 live chatter lines across English, Russian and Simplified Chinese.
+**Requirements**
 
-- **Tactical Squad & Combat (`F8 → Squad`):** 6 doctrines, squad cap up to 15, formations, `[A]`/`[B]` fireteams (`Alt+1/2/3`), move to cursor (`Alt+G`), healing smoke (`Alt+H`), battle cry (`F9`), anti-friendly-fire, kiting, emergency medic/ammo aid, and Camp Garrison.
-- **Physical Base Logistics (`F7` / `Alt+F`):** player-marked storage chests across 12 categories + `[Drop-off]` sorting without item teleportation, camp chores (campfires, crops, generators, trunks), and autonomous survival (eating, drinking, bandaging, Fever Reducer cure across all bags, fever freeze fix).
-- **Automatic NPC Gear Repair (`F8 → Settings`):** repairs all 18 equipped slots and repairable items in personal/shared/nested bags (`4` live modes: Materials + Maint / Materials only / Free maint / Off).
-- **Built-in Event Logging for Bug Reports (`F8 → Settings`, new in `3.2.2`):** opt-in recording toggle (OFF by default, zero overhead when off) writing orders, AI state transitions, navigation stalls (`[STALL]`), errors, and snapshots to `BepInEx/config/SmartCompanions_EventLog.log` (4 MB rotation, privacy-safe), plus one-click **`[!] Mark Bug`**, **`Open Log Folder`**, and **`Clear Log`**.
+- Install the third-party [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) and follow its setup instructions. It is not made by druidqwerty.
+- Use version 3.3.0 on all co-op machines. The host role was tested offline, not with two connected PCs. English, Russian and Simplified Chinese are supported.
 
-Existing saves stay safe. Requires the third-party [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258), which is not a mod by druidqwerty.
+**Save-Guard:** Safe to add to an existing save. Back up first. Before removing, cancel jobs, wait for carriers to finish, return to the vanilla squad limit, save and quit. Unsubscribe after exiting. Earlier transfers, repairs and gear changes are not undone.
 
-[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) · [GitHub: full notes and verification](https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.2.2)
+- Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312
+- GitHub · source and downloads: https://github.com/druidqwerty/ZedZoneSmartCompanions
 
 © 2026 druidqwerty. MIT License. Free and open source; AI-assisted code, direction and testing by druid.
-
 ---
+**ZED ZONE: Smart Companions** позволяет взять одну группу в рейд, а другую оставить охранять лагерь, разбирать припасы и чинить снаряжение. Для ZED ZONE 1.1.5.
 
-[![Поддержать разработку](https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/a889f354afa76bbae9852cd8a1b46520c73ddce1/docs/banner.png)](https://boosty.to/lrgpp)
+Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: [поддержать на Boosty](https://boosty.to/lrgpp).
 
-Нравится мод? Поддержать разработку можно на Boosty.
+**Как начать**
 
-## ZED ZONE: Smart Companions — Умные напарники (v3.2.2, Патч 1.0.20)
+- **Отряд.** Нажмите `F8`, выберите тактику, строй и роли. Кнопка «Гарнизон» оставит бойца на базе. Клавиши `Alt+1/2/3` переключают приказы между всем отрядом, Альфой и Браво. Кнопка «?» открывает памятку.
+- **Экипировка.** Подойдите к своему напарнику на том же этаже, вне транспорта. Нажмите «Экипировка» на его карточке и меняйте оружие или броню в штатном окне игры. Доступно в одиночной игре и у хоста для его бойцов.
+- **Горячие клавиши.** В «Настройках» выберите любое из 10 действий и нажмите клавишу. Можно удерживать Ctrl, Alt и Shift. Сброс клавиш не затрагивает отряд и разметку ящиков.
+- **Бой.** Отправляйте бойцов к курсору, прикрывайте сектор, используйте лечебный дым или боевой клич. Напарники делятся патронами и оказывают первую помощь. Поднять раненого можно на том же этаже, с расстояния до 4,6 м.
+- **База.** Назначьте ящикам категории, один сделайте приёмником и нажмите `F7`. Напарники сами разнесут вещи, разгрузят сумки и багажники, помогут с грядками, заправят генераторы и заменят батареи. `Alt+F` — собрать добычу вокруг. Радиус задаётся в «Работе».
+- **Выживание и ремонт.** Четыре режима ремонта для 18 слотов экипировки и вещей в сумках. Бойцы заботятся о еде, воде, противогазах, лечении и сне, садятся в транспорт и помогают ухаживать за питомцами. В «Настройках» есть журнал событий и кнопка «Метка бага».
 
-Превращает нанятых выживших в надёжный отряд: тактический бой, сбор трофеев, физическая логистика базы, авторемонт снаряжения, встроенная запись лога событий для баг-репортов и 1 215 живых реплик на русском, английском и китайском.
+**Что нужно для игры**
 
-- **Тактический отряд и бой (`F8 → Отряд`):** 6 доктрин, отряд до 15 бойцов, построения, боевые группы `[A]`/`[B]` (`Alt+1/2/3`), веер к курсору (`Alt+G`), мед-дым (`Alt+H`), боевой клич (`F9`), защита от огня по своим, кайт, полевой медик/патроны и гарнизон лагеря.
-- **Физическая логистика базы (`F7` / `Alt+F`):** сортировка только между отмеченными ящиками (12 категорий + `[Приёмник]`, ногами без телепортаций), хозяйство базы (костры, огород, генераторы, багажники), автономное выживание и лечение (включая жаропонижающее из любых сумок и фикс зависания при простуде/жаре).
-- **Авторемонт снаряжения NPC (`F8 → Настройки`):** чинит все 18 слотов экипировки и вещи в личных/общих/вложенных сумках (`4` режима на лету: Материалы + ТО / Только материалы / Бесплатное ТО / Выкл).
-- **Запись лога событий для баг-репортов (`F8 → Настройки`, новое в `3.2.2`):** тумблер записи (по умолчанию выкл., без нагрузки на FPS) фиксирует приказы, переходы ИИ, застревания (`[STALL]`), ошибки и снимки отряда в `BepInEx/config/SmartCompanions_EventLog.log` (ротация до 4 МБ, без путей ПК и личных данных), плюс кнопки **`[!] Метка бага`**, **`Открыть папку логов`** и **`Очистить лог`**.
+- Установите сторонний [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) по его инструкции. Это не разработка druidqwerty.
+- В кооперативе у всех должна быть версия 3.3.0. Роль хоста проверена без сети, игра на двух ПК пока не проверена. Интерфейс на русском, английском и китайском.
 
-Сохранения не тронуты. Нужен сторонний [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258), который не является модом druidqwerty.
+**Save-Guard:** Можно установить на текущее сохранение. Сделайте резервную копию. Перед удалением отмените задания, дождитесь завершения переноски, верните отряд к обычному лимиту, сохранитесь и выйдите из игры. После этого можно отписаться. Уже перенесённые вещи, ремонт и смена снаряжения не откатятся.
 
-[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) · [GitHub: полный список изменений и проверка](https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.2.2)
+- Мастерская Steam: https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312
+- GitHub · исходники и загрузки: https://github.com/druidqwerty/ZedZoneSmartCompanions
 
 © 2026 druidqwerty. Лицензия MIT. Бесплатный открытый мод; код с помощью ИИ, идея и тестирование — druid.

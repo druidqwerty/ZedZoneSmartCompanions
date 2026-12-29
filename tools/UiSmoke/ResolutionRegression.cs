@@ -31,6 +31,14 @@ namespace ZedZone.SmartCompanions.UiSmoke
                     new Vector2Int(1280, 720), new Vector2Int(1280, 720)
                 };
                 _preferences = new[] { 0f, 0f, 0f, 0f, 0f, 0f, 0.75f, 2f, 0.75f, 2f };
+                if (Environment.GetCommandLineArgs().Contains("--sc-ui-compact"))
+                {
+                    // Keep background runs windowed and well inside the work area.
+                    // Still test a wide viewport, 16:10, 4:3, and scaled tiny screens.
+                    _profiles[2] = new Vector2Int(1600, 900);
+                    _profiles[3] = new Vector2Int(1680, 1050);
+                    _profiles[4] = new Vector2Int(1720, 720);
+                }
             }
             else _profiles = new[] { new Vector2Int(Screen.width, Screen.height) };
             UiSmokePlugin.Logger.LogInfo($"[UiSmoke] Planned {Cases} cases across {_profiles.Length} real render resolutions.");

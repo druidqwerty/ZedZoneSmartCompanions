@@ -1,12 +1,19 @@
 # ZED ZONE — Smart Companions (Умные напарники) — MODLOG
 
-## Status: 3.2.4 RELEASED (GitHub + Steam Workshop 3836613312; Patch 1.0.23)
+## 3.3.0 · 2026-12-29 · ZED ZONE 1.1.5 (Steam build 27704792)
+
+- [Release notes](docs/RELEASE_NOTES_3.3.0.md) · [Verification](docs/verification-3.3.0.md) · [Reproducible build](docs/BUILD_CI.md).
+- Added 10 rebindable shortcuts, exact modifiers and immediate UI hints. Equipment now opens the selected companion’s native gear panel with range, floor, ownership and cancellation checks. Loot assignment stops at saturated queues, skips overloaded carriers and uses the selected radius everywhere. Host radius sync is separate from the client’s saved preference.
+- Kept pets out of human leader repair. Co-op aid handles distinct identifiers, wrong floors, invalid rescuers, expired state and a duplicate recovery packet found during the offline host test. No live two-PC session was run.
+- Tested DLL `af5f3f392b10ab120b4e99bc1fc933dffb09d80251da30aadbdb683da0d1c73e`: 10 offline groups, 92 Harmony targets, actual menu and world loading, combat, logistics, garrison, keyboard and equipment input, native command labels in three languages, 330/330 windowed UI cases. Original profile: 8,386/8,386 files unchanged. Private evidence retained outside the release payload.
+
+- 2026-12-29: updating the author's own MIT release [3.2.4](https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.2.4), DLL `90affd8f605daa27344d8844d2e0f0c9639aff72775528b2fb401c54972fa9c8`. Read both pages of [Workshop comments](https://steamcommunity.com/sharedfiles/filedetails/comments/3836613312) (30 + 26), [ideas](https://steamcommunity.com/workshop/filedetails/discussion/3836613312/570428419877202938/) (5) and [bug reports](https://steamcommunity.com/workshop/filedetails/discussion/3836613312/570428419877202927/) (0). Focus: rebindable controls, equipment access, pet dismissal, repeated loot orders and co-op aid.
+- Public branch matched installed build via [Steam app info](https://api.steamcmd.net/v1/info/1211600); Unity PlayerSettings `bundleVersion=1.1.5` is newer than the last [Steam news post](https://store.steampowered.com/news/app/1211600). Keep BepInEx / IL2CPP, regenerate interop using the actual game, preserve existing saves and external settings. Automated tests use copied profiles only. Full preflight profile: `sc-20261229-preflight/20261229-071517.zip` under the private Universal Modder backups; Save-Guard baseline `20261229-041536-UTC_sc-20261229` (8,386 files). Startup test: 92/92 patches on previous version, interop SHA-256 `267269678a680446e9c5462f2cad551d61c2b28cecdb8ab68d4ddc6d8075b2cb`. Corrected the lab launcher's PowerShell argument handling and JSON mode. The initial startup was stopped by its exact PID; all baseline checks passed.
 
 - **Game:** ZED ZONE (`1211600`, Unity `2023.1.18f1` IL2CPP x64)
 - **Loader:** BepInEx `6.0.0-be.793` IL2CPP + `ZedModsLoader` `1.1.0` (Workshop `3834614258`)
-- **Installed Mod Path:** `G:\Steam\steamapps\common\ZED ZONE\Mods\SmartCompanions\SmartCompanions.dll` (+ `mod.json`)
-- **Source Path:** `C:\Users\druid\.openclaw\workspace-modder\projects\zedzone-smart-companions\src\SmartCompanions\` (и синхронизировано в `G:\Steam\steamapps\common\ZED ZONE\ZedModKit\src\SmartCompanions\`)
-- **Save Backup:** `C:\Users\druid\.openclaw\workspace-modder\projects\zedzone-smart-companions\backups\ZEDZONE-saves-backup`
+- **Installed mod:** `ZED ZONE/Mods/SmartCompanions/SmartCompanions.dll` and `mod.json`.
+- **Source:** [src/SmartCompanions](src/SmartCompanions). Keep the local SDK mirror separate from the release payload.
 
 ## Historical 1.0.0 Startup Evidence (`BepInEx\LogOutput.log` & `ZedModsLoader-report.txt`)
 - `Patched 13 game method(s) via Harmony.`

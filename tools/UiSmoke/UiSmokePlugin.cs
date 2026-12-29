@@ -22,10 +22,52 @@ namespace ZedZone.SmartCompanions.UiSmoke
             Enabled = Environment.GetCommandLineArgs().Contains("--sc-ui-smoke");
             if (!Enabled) return;
             Logger = Log;
+            Application.runInBackground = true;
             new Harmony("zedzone.smartcompanions.uismoke").PatchAll(typeof(UiSmokePlugin).Assembly);
             if (Environment.GetCommandLineArgs().Contains("--sc-ui-os-probe")) AddComponent<OsProbeRunner>();
             else AddComponent<UiSmokeRunner>();
             Log.LogInfo("[UiSmoke] Enabled. Main-menu fixtures only; no save is loaded or written.");
+        }
+    }
+
+    [HarmonyPatch(typeof(WindowManager), nameof(WindowManager.ApplyDisplaySettings))]
+    internal static class KeepLabWindowed { static bool Prefix() => false; }
+
+    [HarmonyPatch(typeof(GameController), nameof(GameController.UpdateFocusAutoPause))]
+    internal static class KeepMenuRunning
+    {
+        static void Prefix(ref bool hasFocus) => hasFocus = true;
+    }
+
+    internal static class FixtureMenu
+    {
+        internal static bool Ready(ref float entered)
+        {
+            if (!GameController.initFinishFlag || Time.realtimeSinceStartup < 9f) return false;
+            var cp = GenericConfirmPanel._instance;
+            if (Il2CppSafe.IsAliveUnity(cp) && cp.isVisible)
+            {
+                if (cp.onCancel != null) cp.OnCancelClick();
+                else if (cp.onRequiredDismiss != null) cp.OnConfirmClick();
+                else cp.Hide();
+                return false;
+            }
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (entered < 0f)
+            {
+                entered = Time.realtimeSinceStartup;
+                UiSmokePlugin.Logger.LogInfo($"[UiSmoke] Settling from {scene} at t={entered:F1}s, window={Screen.width}x{Screen.height}");
+                Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
+                return false;
+            }
+            if (scene == "MainMenu") return Time.realtimeSinceStartup - entered >= 4f;
+            if (scene == "GameDataInit" && Time.realtimeSinceStartup - entered >= 8f)
+            {
+                entered = Time.realtimeSinceStartup;
+                UiSmokePlugin.Logger.LogInfo("[UiSmoke] Entering the fixture scene after startup");
+                GameController.instance.LoadScene("MainMenu");
+            }
+            return false;
         }
     }
 
@@ -61,7 +103,7 @@ namespace ZedZone.SmartCompanions.UiSmoke
         private float _closingAt = -1f;
         private int _guideStage = -1;
         private int _guideRepaints;
-        private const int Variants = 10; // 2.0.0: variant 9 = Work tab
+        private const int Variants = 11; // 9 = Work, 10 = Keyboard shortcuts
         private int Cases => _profiles.Length * _languages.Length * Variants;
 
         private void Update()
@@ -76,17 +118,7 @@ namespace ZedZone.SmartCompanions.UiSmoke
                     if (Time.realtimeSinceStartup < 5f) return;
                     // Keep every fixture run in the settled main-menu scene. Starting
                     // in GameDataInit can destroy its inert actors during scene load.
-                    {
-                        if (!GameController.initFinishFlag || Time.realtimeSinceStartup < 9f) return;
-                        if (_menuSceneAt < 0f)
-                        {
-                            _menuSceneAt=Time.realtimeSinceStartup;
-                            Application.runInBackground=true;
-                            GameController.instance.LoadScene("MainMenu");
-                            return;
-                        }
-                        if(Time.realtimeSinceStartup-_menuSceneAt < 4f) return;
-                    }
+                    if (!FixtureMenu.Ready(ref _menuSceneAt)) return;
                     _initialized = true;
                     _originalLanguage = CompanionConfigStore.LanguageMode;
                     _output = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--sc-ui-smoke-output="));
@@ -106,10 +138,13 @@ namespace ZedZone.SmartCompanions.UiSmoke
                     SurvivalRegression.Run();
                     IndustryRegression.Run();
                     ExpeditionRegression.Run();
+                    PetOwnershipChecks.Run();
+                    UiSmokePlugin.Logger.LogInfo("[PetOwnership] PASS native pet ownership and human roster isolation");
                     InventoryRegression.Run();
                     V310Regression.Run();
                     V311Regression.Run();
                     V312Regression.Run();
+                    ShortcutChecks.Run();
                     if (Environment.GetCommandLineArgs().Contains("--sc-native-menu-only"))
                     {
                         NativeMenuRegression.VerifyAllLanguages();
@@ -194,7 +229,7 @@ namespace ZedZone.SmartCompanions.UiSmoke
                 PrepareResolution(_case / (Variants * _languages.Length));
                 CompanionConfigStore.LanguageMode = _languages[language];
                 SmartCompanionsUI.InvalidateStyles();
-                Tab.SetValue(null, variant == 9 ? 4 : variant == 8 ? 3 : variant >= 4 ? 0 : variant);
+                Tab.SetValue(null, variant == 10 ? 5 : variant == 9 ? 4 : variant == 8 ? 3 : variant >= 4 ? 0 : variant);
                 CompanionConfigStore.BaseWorkPaused = variant == 9 && language == 1; // English work case shows the paused header
                 ProfilePreviewOpen?.SetValue(null, variant == 9 && language == 0); // Russian work case shows the squad profile diff preview
                 CampGarrisonSystem.PendingDismissConfirmGuid = (variant == 0 && SmokeFixtures.Agents.Count > 1)

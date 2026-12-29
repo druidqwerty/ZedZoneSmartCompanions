@@ -46,8 +46,8 @@ namespace ZedZone.SmartCompanions
 
             if (GUI.Button(new Rect(row.x + (bw + gap) * 6f, row.y, bw, row.height), UiTip(
                 CompanionConfigStore.L(lang, "К цели", "To Spot", "定点"),
-                CompanionConfigStore.L(lang, "Отправить отряд веером в точку прицела/курсора [Alt+G]",
-                    "Send squad in a fan to the cursor spot [Alt+G]", "扇形前往准星位置 [Alt+G]")), _btnStyle))
+                CompanionConfigStore.L(lang, "Отправить отряд веером в точку прицела/курсора",
+                    "Send squad in a fan to the cursor spot", "扇形前往准星位置") + SquadHotkeys.Hint(Shortcut.Move)), _btnStyle))
                 FieldTacticsSystem.IssueMoveToCursorOrder(null);
 
             if (GUI.Button(new Rect(row.x + (bw + gap) * 7f, row.y, bw, row.height), UiTip(
@@ -112,8 +112,8 @@ namespace ZedZone.SmartCompanions
 
             if (GUI.Button(new Rect(bx + 4f * (bw + gap), row.y, bw, row.height), UiTip(
                 CompanionConfigStore.L(lang, "Мед-дым", "Smoke", "治疗烟"),
-                CompanionConfigStore.L(lang, "Бросить лечебный дым или перевязать рядом [Alt+H]",
-                    "Throw healing smoke or field-bandage nearby [Alt+H]", "投掷治疗烟雾或近身包扎 [Alt+H]")), _btnStyle))
+                CompanionConfigStore.L(lang, "Бросить лечебный дым или перевязать рядом",
+                    "Throw healing smoke or field-bandage nearby", "投掷治疗烟雾或近身包扎") + SquadHotkeys.Hint(Shortcut.Smoke)), _btnStyle))
             {
                 FieldTacticsSystem.CommandTacticalHealingSmoke(ag);
             }

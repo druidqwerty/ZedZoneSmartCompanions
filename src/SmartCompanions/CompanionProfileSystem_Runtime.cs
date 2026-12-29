@@ -358,6 +358,7 @@ namespace ZedZone.SmartCompanions
             float cur = CompanionConfigStore.LootSweepRadius;
             CompanionConfigStore.LootSweepRadius = cur < 20f ? 24f : cur < 30f ? 36f : cur < 44f ? 48f : 14f;
             CompanionConfigStore.Save();
+            MultiplayerSyncSystem.SyncLootRadius();
         }
 
         public static void TogglePinnedLootZone()

@@ -51,8 +51,11 @@ namespace ZedZone.SmartCompanions.UiSmoke
 
             try
             {
-                Assert(SmartCompanionsPlugin.PluginVersion == "3.2.4",
-                    "Expected SmartCompanionsPlugin.PluginVersion == 3.2.4, got " + SmartCompanionsPlugin.PluginVersion);
+                // Compare the loaded DLL with the version the fixture compiled against,
+                // rather than comparing an inlined const with a stale string literal.
+                var loadedVersion = typeof(SmartCompanionsPlugin).Assembly.GetName().Version?.ToString(3);
+                Assert(loadedVersion == SmartCompanionsPlugin.PluginVersion,
+                    $"Expected Smart Companions {SmartCompanionsPlugin.PluginVersion}, loaded {loadedVersion}");
 
                 var st = CompanionConfigStore.GetOrCreateCompanion(npcGuid, "V312Tester");
                 st.RosterMode = CompanionRosterMode.ActiveSquad;

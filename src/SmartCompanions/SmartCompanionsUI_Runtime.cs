@@ -91,10 +91,8 @@ namespace ZedZone.SmartCompanions
             if (!ShowMainWindow && CompanionConfigStore.ShowHudBadge &&
                 !SmartCompanionsInput.IsGamepadWorldAimActive() &&
                 _currentHudBadgeRect.width > 0f && _currentHudBadgeRect.Contains(position)) return true;
-            var panel = LootInventoryPanel._instance;
-            var inventory = LootInventoryPanel.CurrentOpenInventoryData;
-            if (!Il2CppSafe.IsAliveUnity(panel) || !Il2CppSafe.IsAlive(inventory) || inventory.isPlayerInventory ||
-                !panel.gameObject.activeInHierarchy) return false;
+            var inventory = CurrentLootInventory();
+            if (!Il2CppSafe.IsAlive(inventory) || inventory.isPlayerInventory) return false;
             return _currentChestBarRect.width > 0f && _currentChestBarRect.Contains(position);
         }
 
@@ -159,9 +157,9 @@ namespace ZedZone.SmartCompanions
         {
             GUI.Box(new Rect(area.x + 4f, area.y + 52f, area.width - 8f, 86f), GUIContent.none, _boxStyle);
             GUI.Label(new Rect(area.x + 14f, area.y + 60f, area.width - 28f, 70f), CompanionConfigStore.L(lang,
-                "Не удалось прочитать часть данных. Закройте F8 и откройте снова. Подробности записаны в BepInEx/LogOutput.log.",
-                "Some data could not be read. Close and reopen F8. Details are recorded in BepInEx/LogOutput.log.",
-                "无法读取部分数据。请关闭后重新打开 F8。详情已记录在 BepInEx/LogOutput.log。"), _labelStyle);
+                "Не удалось прочитать часть данных. Закройте панель и откройте снова. Подробности записаны в BepInEx/LogOutput.log.",
+                "Some data could not be read. Close and reopen the panel. Details are recorded in BepInEx/LogOutput.log.",
+                "无法读取部分数据。请关闭后重新打开面板。详情已记录在 BepInEx/LogOutput.log。"), _labelStyle);
         }
 
         // GUI.BeginScrollView/EndScrollView are unstripped throwing stubs in ZED ZONE.

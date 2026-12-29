@@ -24,7 +24,10 @@ namespace ZedZone.SmartCompanions.UiSmoke
             {
                 VerifyStoredCommands();
                 _originalLanguage = CompanionConfigStore.LanguageMode;
-                _directory = Path.Combine(BepInEx.Paths.BepInExRootPath, "NativeMenu132");
+                const string prefix = "--sc-ui-smoke-output=";
+                string target = Array.Find(Environment.GetCommandLineArgs(), a => a.StartsWith(prefix, StringComparison.Ordinal));
+                _directory = target != null ? Path.GetFullPath(target.Substring(prefix.Length))
+                    : Path.Combine(BepInEx.Paths.BepInExRootPath, "NativeMenu132");
                 Directory.CreateDirectory(_directory);
                 _menu = NPCCommandMenu.Instance ?? NPCCommandMenu.CreateSingleton();
                 _oldEnabled = _menu.enabled;

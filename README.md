@@ -7,19 +7,46 @@
 
 <p align="center">
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312"><strong>Steam Workshop (3836613312)</strong></a> ·
-  <a href="https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.2.0"><strong>Release v3.2.0 ZIP</strong></a> ·
+  <a href="https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.3.0"><strong>Release v3.3.0 ZIP</strong></a> ·
   <a href="README_RU.md"><strong>Русская документация (README_RU.md)</strong></a> ·
   <a href="README_CN.md"><strong>简体中文文档 (README_CN.md)</strong></a>
 </p>
 
 ---
 
+## Smart Companions 3.3.0 · ZED ZONE 1.1.5
+
+**Set your own shortcuts.** Open `F8 → Settings → Keyboard shortcuts`. Select one of the ten bindings and press a letter, number, function key, navigation key or supported punctuation key. You can hold Ctrl, Alt or Shift together. Only an exact combination fires. Esc cancels capture. Backspace or Delete unbinds an order; the panel must keep a shortcut. Reset shortcuts separately from other settings. Changes are local and immediate, in `BepInEx/config/SmartCompanions_Rules.txt`. Existing controls are the defaults below. AVO reserves F6. The game and other mods keep their own bindings, so choose a free key.
+
+**Equip your own companion.** Stand beside them on the same floor, out of vehicles. Open `Squad → Equipment` on their card to change weapons or armor in ZED ZONE's own gear screen. Solo players and the host can use it when the game permits a change. No free items, remote inventory access or override of gear locks.
+
+**Loot and orders.** Reissuing a loot sweep to a fully booked team no longer hangs the main thread. Manual buttons and the radial order use the radius from Work (the host's setting for client requests). The status message moves clear of the squad bar. Use normal pet dialogue to release a dog: the human leader recovery logic now excludes pets.
+
+**Co-op.** Use 3.3.0 on all machines. The host validates revives against the real downed state, floor and 4.6 m range. Clients can match a late-spawning companion by character ID. Local role tests do not replace a two-PC session. The original report of instant death with a guest is **not** confirmed resolved.
+
+**Save-Guard.** You can add this mod to an existing save. Make a backup first. Before removing, cancel work, wait for deliveries to finish, bring the squad back within the vanilla limit, save and quit. Then unsubscribe or remove just `Mods/SmartCompanions` if installed manually. Earlier transfers, repairs and gear changes are not reversed.
+
+[Release notes](docs/RELEASE_NOTES_3.3.0.md) · [Verification](docs/verification-3.3.0.md) · [Reproducible build](https://github.com/druidqwerty/ZedZoneSmartCompanions/blob/v3.3.0/docs/BUILD_CI.md)
+
 ## Quick Start — How to Use
 
 1. **Open the Hub (`F8`) & Quick Guide (`?`):** In **`01 SQUAD`**, set companion doctrines, formations, **`[--] / [A] / [B]`** fireteams, or toggle **Garrison** to leave guards at camp.
 2. **Mark Base Chests & `[Drop-off]`:** Open any container at your base (or use **`03 BASE`**) to select storage categories, and mark **one** box as **`[Drop-off]`**. Companions only touch player-marked chests.
 3. **Sort & Scavenge Physically:** Drop raid loot into **`[Drop-off]`** and press **`F7`** — companions physically walk and carry items into matching chests (`0` item teleportation). Use **`02 WORK`** for specializations (`Fighter / Medic / Supplier / Scavenger`) and **`[x] Auto-harvest crops`**.
-4. **Hotkeys:** **`F8`** hub · **`Alt+1/2/3`** All / Alpha / Bravo · **`Alt+F`** sweep nearby loot · **`F7`** physical sort · **`F6`** (`Alt+F6` with AVO) share rations · **`Alt+G`** fan to cursor · **`Alt+H`** healing smoke · **`F9`** battle cry.
+4. **Default shortcuts:** **`F8`** hub · **`Alt+1/2/3`** All / Alpha / Bravo · **`Alt+F`** sweep nearby loot · **`F7`** physical sort · **`F6`** (`Alt+F6` with AVO) share rations · **`Alt+G`** fan to cursor · **`Alt+H`** healing smoke · **`F9`** battle cry.
+
+## Requirements & Installation
+
+1. Install the third-party [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) (BepInEx 6 IL2CPP / ZedModsLoader; not by druidqwerty). Follow its instructions and run `install.cmd` once.
+2. Subscribe to [Smart Companions](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) **or** extract the `Mods` folder from `ZedZoneSmartCompanions-3.3.0.zip` into the game folder. Do not keep a second outdated copy.
+3. Start via Steam. After a patch, give the loader time to regenerate its libraries. Check `BepInEx/LogOutput.log` for `[SelfVerify] PASS v3.3.0`. Use the optional event recorder and **Mark Bug** in Settings to help reproduce problems. Review logs before sharing them.
+
+## Building from source
+
+With the game's generated references available, build `src/SmartCompanions/SmartCompanions.csproj` in Release mode. For a public build without game files, use `pwsh -File tools/ci/build.ps1`. The [workflow](https://github.com/druidqwerty/ZedZoneSmartCompanions/actions/workflows/release.yml) compares the rebuilt DLL with the tested one before attesting the DLL and ZIP.
+
+<details>
+<summary>Earlier releases and technical details</summary>
 
 ## New in v3.2.0 — Automatic NPC Equipment & Inventory Repair (Patch 1.0.20)
 
@@ -333,17 +360,6 @@
 - **Sweep Nearby Loot:** orders companions to collect loose ground items and loot from nearby zombie corpses into their shared inventory.
 - **Native `NPCCommandMenu` Integration:** all custom orders and doctrines are also available directly inside the game's native right-side teammate command menu.
 
-## Requirements & Installation
+</details>
 
-1. Subscribe to the required third-party dependency **[ZED ZONE Code Mod Loader (BepInEx IL2CPP)](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258)** ([Workshop ID `3834614258`](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258)), which is not a mod by druidqwerty, and run its `install.cmd` once. After a ZED ZONE game update (such as Patch `1.0.20`), if mods do not load or the game stalls at startup, delete `<ZED ZONE>/BepInEx/interop` (or re-run `Code Mod Loader`'s `install.cmd`) once so BepInEx regenerates fresh IL2CPP interop files.
-2. Subscribe to **[ZED ZONE: Smart Companions](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312)** on Steam Workshop (or extract `ZedZoneSmartCompanions-3.1.2.zip` into the `<ZED ZONE>` game folder).
-3. Launch **ZED ZONE** through Steam. `ZedModsLoader` automatically loads `SmartCompanions.dll`.
-4. Press **`F8`** in-game to open the **Smart Companions & Base Logistics Hub** (click **`?`** for the Quick Guide), **`Alt+1/2/3`** to switch command channel (`All` / `Alpha` / `Bravo`), **`Alt+F`** to sweep nearby loot, or **`F7`** to issue a quick Base Sort order.
-
-## Building from Source
-
-```powershell
-dotnet build src/SmartCompanions/SmartCompanions.csproj -c Release
-```
-
-© 2026 druidqwerty. Released under the MIT License. Free and open source; AI-assisted code, direction and testing by druid.
+© 2026druidqwerty. Released under the MIT License. Free and open source; AI-assisted code, direction and testing by druid.

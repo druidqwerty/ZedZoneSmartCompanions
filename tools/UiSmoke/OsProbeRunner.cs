@@ -26,6 +26,7 @@ namespace ZedZone.SmartCompanions.UiSmoke
 
         private void Update()
         {
+            Application.runInBackground = true;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             try
@@ -33,15 +34,7 @@ namespace ZedZone.SmartCompanions.UiSmoke
                 if (_finished) return;
                 if (!_ready)
                 {
-                    if (!GameController.initFinishFlag || Time.realtimeSinceStartup < 9f) return;
-                    if (_menuAt < 0f)
-                    {
-                        _menuAt = Time.realtimeSinceStartup;
-                        Application.runInBackground = true;
-                        GameController.instance.LoadScene("MainMenu");
-                        return;
-                    }
-                    if (Time.realtimeSinceStartup - _menuAt < 4f) return;
+                    if (!FixtureMenu.Ready(ref _menuAt)) return;
                     _output = Argument("--sc-ui-smoke-output=") ?? Path.Combine(Paths.BepInExRootPath, "UiOsProbe");
                     Directory.CreateDirectory(_output);
                     _savedHud = CompanionConfigStore.ShowHudBadge;
@@ -67,6 +60,8 @@ namespace ZedZone.SmartCompanions.UiSmoke
                     _ready = true;
                     UiSmokePlugin.Logger.LogInfo("[OsProbe] Ready for external exact-PID PostMessage driver; no saves loaded.");
                 }
+                // Controller.Update is suppressed for the inert main-menu fixture.
+                if (SquadHotkeys.Editing.HasValue) SquadHotkeys.Update();
                 if (SmokeFixtures.UiFailures != 0) throw new Exception("UI fallback occurred in OS probe.");
                 if ((Screen.width != 1920 || Screen.height != 1080) && Time.realtimeSinceStartup - _readyAt > 10f)
                     throw new Exception($"OS probe requested1920x1080, actual={Screen.width}x{Screen.height}.");
@@ -100,6 +95,7 @@ namespace ZedZone.SmartCompanions.UiSmoke
                 float scale = SmartCompanionsUI.EffectiveUiScale;
                 var scroll = (Vector2)Scroll.GetValue(null);
                 string state = FormattableString.Invariant($"{{\"frame\":{Time.frameCount},\"width\":{Screen.width},\"height\":{Screen.height},\"scale\":{scale},\"x\":{rect.x},\"y\":{rect.y},\"w\":{rect.width},\"h\":{rect.height},\"tab\":{Tab.GetValue(null)},\"scroll\":{scroll.y},\"open\":{SmartCompanionsUI.ShowMainWindow.ToString().ToLowerInvariant()},\"dragging\":{SmartCompanionsUI.IsDraggingAnyWindow.ToString().ToLowerInvariant()}}}");
+                state = state.TrimEnd('}') + $",\"listening\":\"{SquadHotkeys.Editing}\",\"lootKey\":\"{SquadHotkeys.Label(Shortcut.Loot)}\",\"notice\":{(SquadHotkeys.Notice.Length > 0 ? "true" : "false")}}}";
                 string temporary = Path.Combine(_output, "state.tmp");
                 File.WriteAllText(temporary, state);
                 File.Move(temporary, Path.Combine(_output, "state.json"), true);

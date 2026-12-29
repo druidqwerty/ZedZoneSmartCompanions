@@ -7,19 +7,42 @@
 
 <p align="center">
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312"><strong>Steam 创意工坊 (3836613312)</strong></a> ·
-  <a href="https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.2.0"><strong>下载 v3.2.0 发布包 (ZIP)</strong></a> ·
+  <a href="https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.3.0"><strong>下载 v3.3.0 发布包 (ZIP)</strong></a> ·
   <a href="README.md"><strong>English (README.md)</strong></a> ·
   <a href="README_RU.md"><strong>Русский (README_RU.md)</strong></a>
 </p>
 
 ---
 
+## 智能队友 3.3.0 · ZED ZONE 1.1.5
+
+**自定义快捷键。** 打开 `F8 → 设置 → 快捷键`，选择 10 个操作之一，再按下新键。支持字母、数字、功能键、方向键和部分符号键，可组合 Ctrl、Alt、Shift。仅在组合完全匹配时触发。Esc 取消，Backspace 或 Delete 解除绑定；队伍面板必须保留快捷键。可单独重置按键，不改变其他设置。修改立即保存至本机的 `BepInEx/config/SmartCompanions_Rules.txt`。下文列出默认按键。检测到 AVO 时 F6 由 AVO 使用。如果与游戏或其他模组冲突，请选择空闲按键。
+
+**更换装备。** 与自己的队友一起下车，在同一楼层靠近队友，点击「队伍」卡片中的「装备」。使用游戏自带的装备界面选择武器和护甲。仅限单人或主机，遵守原版装备限制，不生成物品，不远程操作背包，也不解除装备锁。
+
+**搜刮与指令。** 任务队列全满时，重复搜刮不再卡死。手动搜刮按钮和轮盘使用「工作」页选定的半径（客户端请求以主机设置为准）。提示避开顶部栏。仍使用原版宠物对话放生狗；人类队友的跟随逻辑不再恢复宠物的主人。
+
+**联机。** 所有玩家均应使用 3.3.0。主机确认队友确实倒地、施救者在同一楼层且距离不超过 4.6 米。客户端可根据角色 ID 匹配稍后出现的队友。只进行了离线主机角色测试，未进行双机联机实测。不能确认好友加入后立即死亡的问题已完全解决。
+
+**Save-Guard。** 可在已有存档中启用，建议先备份。卸载前在「工作」中取消任务，等搬运完成，把队伍人数恢复到原版上限以内，保存并退出游戏，再取消订阅。手动安装时只移除 `Mods/SmartCompanions`。已移动的物品、完成的维修与装备变更不会回退。
+
+[更新说明](docs/RELEASE_NOTES_3.3.0.md) · [测试报告](docs/verification-3.3.0.md) · [公开构建](https://github.com/druidqwerty/ZedZoneSmartCompanions/blob/v3.3.0/docs/BUILD_CI.md)
+
 ## 快速上手 — 如何使用
 
 1. **打开控制中心 (`F8`) 与快速指南 (`?`)：** 在 **`01 队伍`** 页选择战术学说、阵型、**`[--] / [A] / [B]`** 火力小组，或开启 **营地驻守** 让队友留守基地。
 2. **标记基地储物箱与 `[中转箱]`：** 在基地打开任意箱子（或进入 **`03 基地`**）勾选分类，并将 **一个** 箱子设为 **`[中转箱]`** —— 队友仅在玩家主动标记的箱子间搬运。
 3. **无瞬移物理分拣：** 将战利品放进 **`[中转箱]`** 后按 **`F7`**，队友会亲自走位搬运入库（零隔空传物）。在 **`02 工作`** 页可切换专精预设与 **`[x] 自动收获成熟作物`**。
-4. **常用快捷键：** **`F8`** 中心 · **`Alt+1/2/3`** 全队/A组/B组 · **`Alt+F`** 搜刮附近 · **`F7`** 整理基地 · **`F6`**（与 AVO 共用 `Alt+F6`）分口粮 · **`Alt+G`** 扇形定点 · **`Alt+H`** 治疗烟雾 · **`F9`** 战吼突击。
+4. **默认快捷键：** **`F8`** 中心 · **`Alt+1/2/3`** 全队/A组/B组 · **`Alt+F`** 搜刮附近 · **`F7`** 整理基地 · **`F6`**（与 AVO 共用 `Alt+F6`）分口粮 · **`Alt+G`** 扇形定点 · **`Alt+H`** 治疗烟雾 · **`F9`** 战吼突击。
+
+## 安装与快捷键
+
+1. 安装第三方前置 [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258)（BepInEx 6 IL2CPP / ZedModsLoader，并非 druidqwerty 制作），按说明运行一次 `install.cmd`。
+2. 订阅 [Smart Companions](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312)，或将 `ZedZoneSmartCompanions-3.3.0.zip` 中的 `Mods` 文件夹解压到游戏目录。请勿重复安装。
+3. 从 Steam 启动游戏。更新后请等待加载器重新生成所需文件。在 `BepInEx/LogOutput.log` 中查看 `[SelfVerify] PASS v3.3.0`。可在「设置」中开启事件日志并点击「标记 Bug」，分享前请先检查日志。
+
+<details>
+<summary>历史版本与技术细节</summary>
 
 ## v3.2.0 更新 — 队友已穿戴装备与背包自动维修（适配 1.0.20 补丁）
 
@@ -288,10 +311,6 @@
 3. **分享口粮与「🔥 饱腹狂暴」增益 (`F6`)：** 按 **F6**（或在设置中开启进食自动分口粮）向小队分享食物，恢复队友饱食/饮水/精力并赋予 3 分钟 **「饱腹狂暴」** 战斗增益。
 4. **6 种战术学说与原生右键菜单集成 (`F8` + `NPCCommandMenu`)：** 均衡战术、突击强攻、贴身护卫、狙击风筝、潜行近战、停止开火，全部集成至游戏原生队友环形菜单。
 
-## 安装与快捷键
+</details>
 
-1. 订阅必需的第三方依赖 **[ZED ZONE Code Mod Loader (BepInEx IL2CPP)](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258)**（创意工坊 ID `3834614258`，并非 druidqwerty 制作的模组），运行一次其中的 `install.cmd`。当《ZED ZONE》游戏本体更新后（例如 `1.0.20` 补丁），如果模组未加载或启动卡住，请删除一次 `<ZED ZONE>/BepInEx/interop` 文件夹（或重新运行一次 `Code Mod Loader` 的 `install.cmd`），让 BepInEx 重新生成最新的 IL2CPP interop 文件。
-2. 订阅本模组 **[ZED ZONE: Smart Companions](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312)**（或将 `ZedZoneSmartCompanions-3.1.2.zip` 解压至 `<ZED ZONE>`）。
-3. 快捷键：**`F8`** 打开智能队友与基地中心（右上 **`?`** 为快速指南） · **`Alt+1/2/3`** 切换小队频道（全队/A组/B组） · **`Alt+F`** 搜刮附近战利品 · **`F7`** 命令整理基地储物箱 · **`F6`** 向小队分享口粮。
-
-© 2026 druidqwerty. 基于 MIT 许可证开源发布。免费开源模组；AI 辅助代码编写，由 druid 设计与测试。
+© 2026druidqwerty. 基于 MIT 许可证开源发布。免费开源模组；AI 辅助代码编写，由 druid 设计与测试。

@@ -1,5 +1,7 @@
 backups/
 dist/
+tools/ControlTests/bin/
+tools/ControlTests/obj/
 tools/InspectApi/bin/
 tools/InspectApi/obj/
 tools/UiSmoke/bin/

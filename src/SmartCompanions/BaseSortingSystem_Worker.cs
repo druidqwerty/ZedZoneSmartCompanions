@@ -34,9 +34,9 @@ namespace ZedZone.SmartCompanions
                         CompanionConfigStore.GetOrCreateCompanion(idle.npcData.npcGUID, CompanionConfigStore.GetCharacterDisplayName(idle.npcData.characterData))
                             .NoteBlocked(CompanionBlockReason.NoMarkedBoxes);
                 SetBanner(CompanionConfigStore.L(
-                    "Нет отмеченных ящиков категорий! Откройте нужные ящики на базе (или в F8) и отметьте их категории.",
-                    "No marked category chests found! Open your base chests (or press F8) and select their categories first.",
-                    "未找到已标记分类的储物箱！请先打开基地箱子（或按 F8）勾选物品分类。"));
+                    "Нет отмеченных ящиков категорий! Откройте нужные ящики на базе (или в панели отряда) и отметьте их категории.",
+                    "No marked category chests found! Open your base chests (or use the squad panel) and select their categories first.",
+                    "未找到已标记分类的储物箱！请先打开基地箱子（或使用队伍面板）勾选物品分类。"));
                 return;
             }
 

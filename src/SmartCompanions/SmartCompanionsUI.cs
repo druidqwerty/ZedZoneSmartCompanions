@@ -14,6 +14,8 @@ namespace ZedZone.SmartCompanions
             {
                 if (_showMainWindow && !value)
                 {
+                    CompanionEquipmentAccess.CancelPending();
+                    ExitKeyEditor();
                     ReleaseUiGestures();
                     _showMainWindow = false;
                     SmartCompanionsInput.NotifyUiInteractionOrClose(closedOrCollapsed: true);
@@ -23,15 +25,20 @@ namespace ZedZone.SmartCompanions
             }
         }
 
+        private static InventoryData CurrentLootInventory()
+        {
+            var panel = LootInventoryPanel._instance;
+            return Il2CppSafe.IsAliveUnity(panel) && Il2CppSafe.IsAliveUnity(panel.gameObject) && panel.gameObject.activeInHierarchy
+                ? LootInventoryPanel.CurrentOpenInventoryData : null;
+        }
+
         internal static bool IsChestBarVisibleForCursor()
         {
             try
             {
                 if (ShowMainWindow) return false;
-                var openPanel = LootInventoryPanel._instance;
-                var openInv = LootInventoryPanel.CurrentOpenInventoryData;
-                return Il2CppSafe.IsAlive(openInv) && !openInv.isPlayerInventory &&
-                       Il2CppSafe.IsAliveUnity(openPanel) && openPanel.gameObject.activeInHierarchy;
+                var openInv = CurrentLootInventory();
+                return Il2CppSafe.IsAlive(openInv) && !openInv.isPlayerInventory;
             }
             catch { return false; }
         }
@@ -48,10 +55,8 @@ namespace ZedZone.SmartCompanions
         public static void OnMainWindowOpened()
         {
             var containers = BaseSortingSystem.ScanNearbyContainers(force: true);
-            var openPanel = LootInventoryPanel._instance;
-            var openInv = LootInventoryPanel.CurrentOpenInventoryData;
-            if (Il2CppSafe.IsAliveUnity(openPanel) && openPanel.gameObject.activeInHierarchy &&
-                Il2CppSafe.IsAlive(openInv) && !openInv.isPlayerInventory)
+            var openInv = CurrentLootInventory();
+            if (Il2CppSafe.IsAlive(openInv) && !openInv.isPlayerInventory)
             {
                 _selectedBoxIdInHub = BaseSortingSystem.GetContainerStableId(openInv);
             }
@@ -192,7 +197,9 @@ namespace ZedZone.SmartCompanions
                 fontSize = 13,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
-                padding = new RectOffset(10, 10, 6, 6)
+                wordWrap = true,
+                clipping = TextClipping.Clip,
+                padding = new RectOffset(8, 8, 1, 1)
             };
             _bannerStyle.normal.background = _texBannerBg;
             _bannerStyle.normal.textColor = new Color(0.85f, 1f, 0.88f);
@@ -238,7 +245,7 @@ namespace ZedZone.SmartCompanions
 
         private static void DrawAllGuiContent()
         {
-            if (!SmartCompanionsRuntimeGate.IsUiAllowedToRenderAndCapture())
+            if (!SmartCompanionsRuntimeGate.IsUiAllowedToRenderAndCapture() || CompanionEquipmentAccess.IsGearScreenOpen())
             {
                 ClearTransientOverlayRects();
                 return;
@@ -264,15 +271,12 @@ namespace ZedZone.SmartCompanions
             _mainWinRect.x = clampedMain.x;
             _mainWinRect.y = clampedMain.y;
 
-            // 1. Status banner at top-center if active
-            if (!string.IsNullOrEmpty(BaseSortingSystem.LastSortStatusBanner) && Time.unscaledTime < BaseSortingSystem.LastSortStatusBannerUntil)
-            {
-                float bw = Mathf.Min(720f, ViewportWidth - 40f);
-                var bRect = new Rect((ViewportWidth - bw) * 0.5f, 10f, bw, 32f);
-                GUI.Box(bRect, UiSafe(BaseSortingSystem.LastSortStatusBanner), _bannerStyle);
-            }
+            // Recompute the visible bars before placing a notification. Stale rectangles
+            // from the previous inventory must not shift a new message or capture input.
+            _currentHudBadgeRect = Rect.zero;
+            _currentChestBarRect = Rect.zero;
 
-            // 2. Mini HUD bar at top-right (unless main window is open)
+            // 2. Mini HUD bar (unless the main window is open)
             if (CompanionConfigStore.ShowHudBadge && !ShowMainWindow)
             {
                 DrawHudBadge();
@@ -281,10 +285,8 @@ namespace ZedZone.SmartCompanions
             // 3. Docked Container Category Bar whenever a non-player container is open in LootInventoryPanel!
             // CRITICAL: Read LootInventoryPanel._instance (never .instance!), because get_instance instantiates
             // the active empty UI/LootInventoryPanel prefab at top-center and locks CharacterInput.stopAllInput!
-            var openPanel = LootInventoryPanel._instance;
-            var openInv = LootInventoryPanel.CurrentOpenInventoryData;
-            if (!ShowMainWindow && Il2CppSafe.IsAlive(openInv) && !openInv.isPlayerInventory &&
-                Il2CppSafe.IsAliveUnity(openPanel) && openPanel.gameObject.activeInHierarchy)
+            var openInv = ShowMainWindow ? null : CurrentLootInventory();
+            if (Il2CppSafe.IsAlive(openInv) && !openInv.isPlayerInventory)
             {
                 DrawOpenContainerCategoryPanel(openInv);
             }
@@ -294,6 +296,18 @@ namespace ZedZone.SmartCompanions
             {
                 DrawMainHubWindow();
             }
+            else if (HasStatusMessage())
+            {
+                var content = new GUIContent(UiSafe(BaseSortingSystem.LastSortStatusBanner));
+                float width = Mathf.Min(720f, ViewportWidth - 40f);
+                float height = Mathf.Clamp(_bannerStyle.CalcHeight(content, width), 32f, 82f);
+                var rect = new Rect((ViewportWidth - width) * 0.5f, 10f, width, height);
+                // Either draggable bar may be above the other. Check both orders.
+                MoveBelow(ref rect, _currentHudBadgeRect);
+                MoveBelow(ref rect, _currentChestBarRect);
+                MoveBelow(ref rect, _currentHudBadgeRect);
+                GUI.Box(rect, content, _bannerStyle);
+            }
 
             // 5. Proactively restore the real OS cursor if Unity/OS hides or locks it over our UI (KB/M only)
             if (!SmartCompanionsInput.ShouldDeferCursorToController() &&
@@ -302,6 +316,15 @@ namespace ZedZone.SmartCompanions
             {
                 SmartCompanionsInput.ForceRestoreOsCursorFromUi();
             }
+        }
+
+        private static bool HasStatusMessage() => !string.IsNullOrEmpty(BaseSortingSystem.LastSortStatusBanner) &&
+            Time.unscaledTime < BaseSortingSystem.LastSortStatusBannerUntil;
+
+        private static void MoveBelow(ref Rect message, Rect bar)
+        {
+            if (bar.width > 0f && message.xMin < bar.xMax && message.xMax > bar.xMin &&
+                message.yMin < bar.yMax && message.yMax > bar.yMin) message.y = bar.yMax + 6f;
         }
 
         private static void DrawHudBadge()
@@ -332,7 +355,9 @@ namespace ZedZone.SmartCompanions
 
             if (collapsed)
             {
-                if (GUI.Button(new Rect(pos.x + 28f, pos.y + 3f, 36f, 26f), "F8", _catOnStyle))
+                if (GUI.Button(new Rect(pos.x + 28f, pos.y + 3f, 36f, 26f),
+                    UiTip(SquadHotkeys.Label(Shortcut.Hub).Length <= 3 ? SquadHotkeys.Label(Shortcut.Hub) : "SC",
+                        SquadHotkeys.Label(Shortcut.Hub)), _catOnStyle))
                 {
                     ShowMainWindow = !ShowMainWindow;
                     if (ShowMainWindow) OnMainWindowOpened();
@@ -348,10 +373,8 @@ namespace ZedZone.SmartCompanions
             }
 
             string label = CompanionConfigStore.L(
-                $" Отряд: {teammates.Count} [F8]",
-                $" Squad ({teammates.Count}) [F8]",
-                $" 队友 ({teammates.Count}) [F8]");
-            if (GUI.Button(new Rect(pos.x + 28f, pos.y + 3f, 146f, 26f), label, _btnStyle))
+                $"Отряд: {teammates.Count}", $"Squad ({teammates.Count})", $"队友 ({teammates.Count})");
+            if (GUI.Button(new Rect(pos.x + 28f, pos.y + 3f, 146f, 26f), OrderCaption(label, Shortcut.Hub, 146f), _btnStyle))
             {
                 ShowMainWindow = !ShowMainWindow;
                 if (ShowMainWindow) OnMainWindowOpened();
@@ -364,9 +387,9 @@ namespace ZedZone.SmartCompanions
             }
             if (GUI.Button(new Rect(pos.x + 248f, pos.y + 3f, 66f, 26f),
                 UiTip(CompanionConfigStore.L(" Лут", " Loot", " 搜刮"),
-                    CompanionConfigStore.L("Собрать лут вокруг [Alt+F]", "Sweep nearby loot [Alt+F]", "搜刮周围物资 [Alt+F]")), _btnStyle))
+                    CompanionConfigStore.L("Собрать лут вокруг", "Sweep nearby loot", "搜刮周围物资") + SquadHotkeys.Hint(Shortcut.Loot)), _btnStyle))
             {
-                AutoLootSystem.CommandSweepNearbyLoot(null, 20f);
+                AutoLootSystem.CommandSweepNearbyLoot(null, CompanionConfigStore.LootSweepRadius);
                 SmartCompanionsInput.NotifyUiInteractionOrClose(closedOrCollapsed: false);
             }
             if (GUI.Button(new Rect(pos.x + 317f, pos.y + 3f, 22f, 26f), "-", _btnStyle))
@@ -473,7 +496,7 @@ namespace ZedZone.SmartCompanions
                 CompanionConfigStore.Save();
             }
 
-            if (GUI.Button(new Rect(rx + 562f, ry, 118f, 28f), CompanionConfigStore.L(lang, "Ящики [F8]", "Boxes [F8]", "箱子 [F8]"), _btnStyle))
+            if (GUI.Button(new Rect(rx + 562f, ry, 118f, 28f), OrderCaption(CompanionConfigStore.L(lang, "Ящики", "Boxes", "箱子"), Shortcut.Hub, 118f), _btnStyle))
             {
                 ShowMainWindow = true;
                 _activeTab = 1;
@@ -535,7 +558,7 @@ namespace ZedZone.SmartCompanions
                 CompanionConfigStore.Save();
             }
             if (GUI.Button(new Rect(rx + (bw + 6f) * 5, ry, bw * 2f + 6f, 28f),
-                CompanionConfigStore.L(lang, "Сортировать [F7]", "Sort base [F7]", "整理基地 [F7]"), _catOnStyle))
+                OrderCaption(CompanionConfigStore.L(lang, "Сортировать", "Sort base", "整理基地"), Shortcut.Sort, bw * 2f + 6f), _catOnStyle))
             {
                 BaseSortingSystem.CommandSortBase(null, openInv, instant: false);
             }

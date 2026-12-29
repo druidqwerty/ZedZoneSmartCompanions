@@ -444,7 +444,7 @@ namespace ZedZone.SmartCompanions
                     foreach (var pd in petDatas)
                     {
                         var ctrl = Il2CppSafe.IsAlive(pd) ? PetSystem.GetPetInstance(pd) : null;
-                        if (!Il2CppSafe.IsAliveUnity(ctrl) || ctrl.deadFlag ||
+                        if (!PetOwnership.IsActiveLocalPet(pd, ctrl) ||
                             (Il2CppSafe.IsAliveUnity(playerCtrl) && ctrl.IsHostileToOwner(playerCtrl))) continue;
                         friendly++; if (IsPetHungry(pd)) hungry++;
                     }
@@ -463,18 +463,20 @@ namespace ZedZone.SmartCompanions
             {
                 var petDatas = PetSystem.GetActivePlayerPetDatas();
                 if (petDatas == null) return;
-                var squad = SmartChatterSystem.GetActiveTeammateAgents();
+                var squad = SmartChatterSystem.GetActiveTeammateAgents(onlyLocalOwner: true);
+                PetEscortCompanionByPet.Clear();
                 foreach (var pd in petDatas)
                 {
                     var ctrl = Il2CppSafe.IsAlive(pd) ? PetSystem.GetPetInstance(pd) : null;
-                    var petAgent = Il2CppSafe.IsAliveUnity(ctrl) && !ctrl.deadFlag && !ctrl.IsHostileToOwner(gc.playerCharacter) ? ctrl.m_petAgent : null;
+                    if (!PetOwnership.IsActiveLocalPet(pd, ctrl) || ctrl.IsHostileToOwner(gc.playerCharacter)) continue;
+                    var petAgent = ctrl.m_petAgent;
                     if (!Il2CppSafe.IsAliveUnity(petAgent)) continue;
                     if (gc.playerCharacter.isDriving && petAgent.CanBoardOwnerVehicle()) { petAgent.TryBoardOwnerVehicle(); continue; }
 
                     string petGuid = pd.npcGUID ?? $"pet_{ctrl.Pointer.ToInt64():X}";
                     PinAndStepPetEscort(squad, ctrl, petGuid, pd.zLevel);
                     if (IsPetHungry(pd) && (!LastPetFedAt.TryGetValue(petGuid, out float fedAt) || now - fedAt >= 35f))
-                        TryDispatchCompanionPetFeed(squad, ctrl, petAgent, petGuid, pd.zLevel, now);
+                        TryDispatchCompanionPetFeed(squad, ctrl, petAgent, petGuid, pd, now);
                 }
             }
             catch { }
@@ -560,7 +562,7 @@ namespace ZedZone.SmartCompanions
                     foreach (var pd in petDatas)
                     {
                         var ctrl = Il2CppSafe.IsAlive(pd) ? PetSystem.GetPetInstance(pd) : null;
-                        if (Il2CppSafe.IsAliveUnity(ctrl) && (!Il2CppSafe.IsAliveUnity(ownerCtrl) || !ctrl.IsHostileToOwner(ownerCtrl)) &&
+                        if (PetOwnership.IsActiveLocalPet(pd, ctrl) && Il2CppSafe.IsAliveUnity(ownerCtrl) && !ctrl.IsHostileToOwner(ownerCtrl) &&
                             Il2CppSafe.IsAliveUnity(ctrl.m_petAgent) && ctrl.m_petAgent.CanBoardOwnerVehicle())
                             ctrl.m_petAgent.TryBoardOwnerVehicle();
                     }
@@ -641,8 +643,9 @@ namespace ZedZone.SmartCompanions
                 try { best.MoveTo(petPos, 3.2f, false); } catch { }
         }
 
-        private static void TryDispatchCompanionPetFeed(IReadOnlyList<GOAPAgent> squad, PetCharacterController petCtrl, GOAPAgent_Pet petAgent, string petGuid, int petZ, float now)
+        private static void TryDispatchCompanionPetFeed(IReadOnlyList<GOAPAgent> squad, PetCharacterController petCtrl, GOAPAgent_Pet petAgent, string petGuid, GOAPNPCData petData, float now)
         {
+            int petZ = petData.zLevel;
             for (int i = 0; i < squad.Count; i++)
             {
                 var ag = squad[i];
@@ -657,8 +660,15 @@ namespace ZedZone.SmartCompanions
                     {
                         if (!Il2CppSafe.IsAliveUnity(ag) || !Il2CppSafe.IsAliveUnity(petCtrl) || !Il2CppSafe.IsAliveUnity(petAgent) ||
                             !Il2CppSafe.IsAlive(srcInv) || !Il2CppSafe.IsAlive(foodItem) || foodItem.itemNumberFloat < 1f) return;
-                        if (Vector2.Distance(ag.humanCharacter.transform.position, petCtrl.transform.position) > PetFeedReachRadius) return;
+                        // The walk may outlive a release, adoption or change of level.
+                        if (MultiplayerSyncSystem.IsMultiplayerClient || !PetOwnership.IsActiveLocalPet(petData, petCtrl) ||
+                            !Il2CppSafe.IsAliveUnity(petCtrl.m_petAgent) || petCtrl.m_petAgent.Pointer != petAgent.Pointer ||
+                            !Il2CppSafe.IsAliveUnity(ag.humanCharacter) || !Il2CppSafe.IsAlive(ag.npcData) ||
+                            ag.npcData.zLevel != petData.zLevel || !MultiplayerSyncSystem.IsCompanionOwnedByLocalPlayer(ag.npcData)) return;
+                        if (ag.humanCharacter.deadFlag || st.IsDismissedOrNotInTeam || !InventoryTransfers.Contains(srcInv, foodItem) ||
+                            !IsPetHungry(petData) || Vector2.Distance(ag.humanCharacter.transform.position, petCtrl.transform.position) > PetFeedReachRadius) return;
                         var portion = foodItem.CopyItemData(null);
+                        if (!Il2CppSafe.IsAlive(portion) || portion.Pointer == foodItem.Pointer) return;
                         portion.itemNumberFloat = 1f;
                         if (foodItem.itemNumberFloat <= 1f) { if (!srcInv.RemoveItem(foodItem, true)) return; }
                         else { foodItem.itemNumberFloat -= 1f; srcInv.NotifyDataChanged(true, foodItem, false); }

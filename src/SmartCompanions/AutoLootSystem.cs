@@ -176,22 +176,25 @@ namespace ZedZone.SmartCompanions
                     return 0;
                 }
 
-                // Assign stops nearest-first across workers so squadmates physically walk to separate spots
-                int maxStopsTotal = Mathf.Min(stops.Count, workers.Count * 6);
+                // Append from the end of each existing route. A full squad is a valid
+                // result, not a reason to spin on the Unity main thread forever.
+                var states = new CompanionRuntimeState[workers.Count];
                 var workerLastPos = new Vector2[workers.Count];
                 for (int w = 0; w < workers.Count; w++)
-                    workerLastPos[w] = workers[w].humanCharacter.transform.position;
-
-                var remaining = new List<PhysicalLootStop>(stops);
-                int wTurn = 0;
-                while (remaining.Count > 0 && queuedStops < maxStopsTotal)
                 {
-                    int wIdx = wTurn % workers.Count;
-                    wTurn++;
-                    var worker = workers[wIdx];
-                    var st = CompanionConfigStore.GetOrCreateCompanion(worker.npcData.npcGUID, CompanionConfigStore.GetCharacterDisplayName(worker.npcData.characterData));
-                    if (st.LootQueue.Count >= 6) continue;
+                    var data = workers[w].npcData;
+                    states[w] = CompanionConfigStore.GetOrCreateCompanion(data.npcGUID, CompanionConfigStore.GetCharacterDisplayName(data.characterData));
+                    var queue = states[w].LootQueue;
+                    workerLastPos[w] = queue.Count > 0 && queue[^1] != null
+                        ? queue[^1].WorldPos : (Vector2)workers[w].humanCharacter.transform.position;
+                }
 
+                int wTurn = 0;
+                var remaining = stops;
+                while (remaining.Count > 0)
+                {
+                    int wIdx = LootRotation.Next(states, ref wTurn, static s => s.LootQueue.Count);
+                    if (wIdx < 0) break;
                     int bestIdx = 0;
                     float bestDist = Vector2.Distance(workerLastPos[wIdx], remaining[0].WorldPos);
                     for (int r = 1; r < remaining.Count; r++)
@@ -207,10 +210,12 @@ namespace ZedZone.SmartCompanions
                     var chosen = remaining[bestIdx];
                     remaining.RemoveAt(bestIdx);
 
-                    if (!PassesAnyItemOverweightFilter(worker, chosen, Time.unscaledTime))
-                        continue;
-
-                    st.LootQueue.Add(chosen);
+                    float now = Time.unscaledTime;
+                    wIdx = LootRotation.Eligible(wIdx, workers.Count, i => states[i].LootQueue.Count < LootRotation.Limit &&
+                        PassesAnyItemOverweightFilter(workers[i], chosen, now));
+                    if (wIdx < 0) continue;
+                    wTurn = (wIdx + 1) % workers.Count;
+                    states[wIdx].LootQueue.Add(chosen);
                     workerLastPos[wIdx] = chosen.WorldPos;
                     queuedStops++;
                 }
@@ -219,7 +224,7 @@ namespace ZedZone.SmartCompanions
                 for (int w = 0; w < workers.Count; w++)
                 {
                     var ag = workers[w];
-                    var st = CompanionConfigStore.GetOrCreateCompanion(ag.npcData.npcGUID, CompanionConfigStore.GetCharacterDisplayName(ag.npcData.characterData));
+                    var st = states[w];
                     if (st.LootQueue.Count > 0 && !st.IsLootingActive)
                     {
                         st.IsLootingActive = true;

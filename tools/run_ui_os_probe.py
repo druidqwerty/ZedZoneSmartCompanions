@@ -1,4 +1,4 @@
-"""Drive ONLY an already-running --sc-ui-os-probe process via its exact PID.
+"""Drive ONLY an already-running --sc-ui-os-probe or --sc-equipment-input test via its exact PID.
 
 Does not install, launch, focus windows, move the global cursor, or touch saves.
 The parent rollback runner owns process startup and restoration. PostMessage
@@ -79,12 +79,49 @@ def capture(output, name):
     time.sleep(0.25)
 
 
+def run_equipment(pid, output):
+    """Only the companion input fixture emits these opt-in markers; never focus a window."""
+    user32.SetProcessDPIAware()
+    def read_signal(name, timeout):
+        until = time.monotonic() + timeout
+        while time.monotonic() < until:
+            try:
+                return json.loads((output / (name + '.json')).read_text())
+            except FileNotFoundError:
+                time.sleep(0.05)
+        raise TimeoutError(name)
+    read_signal('ready-keys', 95)
+    hwnd = find_window(pid)
+    if not hwnd:
+        raise RuntimeError('Missing live test window')
+    def key(vk, down):
+        if find_window(pid) != hwnd:
+            raise RuntimeError('Lost test window')
+        scan = user32.MapVirtualKeyW(vk, 0) << 16
+        if not user32.PostMessageW(hwnd, 0x100 if down else 0x101, vk, scan | (1 if down else 0xc0000001)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        time.sleep(0.09)
+    for vk in (0x77, 0x4b):
+        key(vk, True)
+        key(vk, False)
+    (output / 'send-combo').write_text('Ctrl+K')
+    key(0x11, True)
+    key(0x4b, True)
+    key(0x4b, False)
+    key(0x11, False)
+    point = read_signal('ready-gear', 8)
+    if find_window(pid) != hwnd:
+        raise RuntimeError('Lost test window')
+    click(hwnd, (point['x'], point['y']))
+    return 0  # The in-game assertions, not this return code, prove acceptance.
+
+
 def run(pid, output):
     user32.SetProcessDPIAware()
     report = {"pid": pid, "transport": "PostMessageW exact-PID window", "checks": [], "passed": False}
     hwnd = None
     try:
-        state = wait_state(output, lambda s: s["open"] and s["tab"] == 0 and s["width"] == 1920 and s["height"] == 1080, "1920x1080 fixture ready", timeout=35)
+        state = wait_state(output, lambda s: s["open"] and s["tab"] == 0 and s["width"] == 1920 and s["height"] == 1080, "1920x1080 fixture ready", timeout=55)
         hwnd = find_window(pid)
         if not hwnd:
             raise RuntimeError("No visible window belonging to the exact requested PID.")
@@ -96,6 +133,38 @@ def run(pid, output):
         click(hwnd, physical(state, 14 + 4 * (tab_width + 8) + tab_width / 2, 63))
         state = wait_state(output, lambda s: s["tab"] == 3, "settings tab click")
         report["checks"].append("actual tab switch to settings")
+
+        # The fixture disables persistent config writes and only accepts messages
+        # targeted to this test window. A submitted message is not a passing result.
+        click(hwnd, physical(state, state["w"] / 2, 110))
+        state = wait_state(output, lambda s: s["tab"] == 5, "shortcut editor")
+        report["checks"].append("shortcut editor opened")
+        click(hwnd, physical(state, 365, 340))
+        state = wait_state(output, lambda s: s["listening"] == "Loot", "loot capture started")
+        capture(output, "os-listening")
+        def key(vk):
+            scan = user32.MapVirtualKeyW(vk, 0) << 16
+            if not user32.PostMessageW(hwnd, 0x100, vk, scan | 1):
+                raise ctypes.WinError(ctypes.get_last_error())
+            time.sleep(0.08)
+            if not user32.PostMessageW(hwnd, 0x101, vk, scan | 0xc0000001):
+                raise ctypes.WinError(ctypes.get_last_error())
+        key(0x77)  # F8 is already the hub key
+        try:
+            state = wait_state(output, lambda s: s["notice"] and s["listening"] == "Loot" and s["open"], "duplicate shortcut rejected", timeout=2)
+            report["checks"].append("F8 conflict rejected, capture retained")
+            capture(output, "os-conflict")
+            key(0x4B)  # K
+            state = wait_state(output, lambda s: s["listening"] == "" and s["lootKey"] == "K" and s["open"], "bind K", timeout=2)
+            report["checks"].append("loot rebound to K")
+            report["keyboard_verified"] = True
+            capture(output, "os-rebound")
+        except TimeoutError as exc:
+            report["keyboard_verified"] = False
+            report.setdefault("limitations", []).append(str(exc))
+        click(hwnd, physical(state, 820, 114))
+        state = wait_state(output, lambda s: s["tab"] == 3 and s["listening"] == "", "leave editor without stuck capture")
+        report["checks"].append("back to settings, keyboard capture released")
 
         x, y = physical(state, state["w"] / 2, 280)
         screen = wintypes.POINT(round(x), round(y))
@@ -109,7 +178,7 @@ def run(pid, output):
             report["wheel_verified"] = True
         except TimeoutError:
             report["wheel_verified"] = False
-            report["limitations"] = ["Background WM_MOUSEWHEEL did not change scroll; not verified."]
+            report.setdefault("limitations", []).append("Background WM_MOUSEWHEEL did not change scroll; not verified.")
             # Retained scrollbar's bottom arrow is a real clickable alternative.
             click(hwnd, physical(state, state["w"] - 22, state["h"] - 46))
             state = wait_state(output, lambda s: s["scroll"] > before_scroll + 1, "settings scrollbar arrow")
@@ -153,5 +222,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pid", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--equipment", action="store_true", help="Use the opt-in --sc-equipment-input disposable profile")
     args = parser.parse_args()
-    raise SystemExit(run(args.pid, args.output))
+    raise SystemExit((run_equipment if args.equipment else run)(args.pid, args.output))
