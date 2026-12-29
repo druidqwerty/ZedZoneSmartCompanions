@@ -1,7 +1,7 @@
 # ZED ZONE: Smart Companions — Умные напарники, сортировка базы и живые фразы
 
 <p align="center"><a href="https://boosty.to/lrgpp"><img src="https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/4b92c3bf277b2d178847398d0fc471a6adf0e85d/docs/banner-ru.png" alt="LrgPP mods on Boosty" width="640"></a></p>
-<p align="center"><em>Нравится мод? Поддержите его развитие на <a href="https://boosty.to/lrgpp">Boosty</a>.</em></p>
+<p align="center"><em>Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: <a href="https://boosty.to/lrgpp">поддержать на Boosty</a>.</em></p>
 
 <p align="center"><img src="docs/preview.png" alt="ZED ZONE: Smart Companions cover" width="420"></p>
 
@@ -15,6 +15,8 @@
 ---
 
 ## Умные напарники 3.3.0 · ZED ZONE 1.1.5
+
+**Где взять 3.3.0:** [Скачайте ZIP на GitHub](https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.3.0). В Мастерской Steam пока остаётся 3.2.4. Настройка клавиш и кнопка «Экипировка» появились в 3.3.0.
 
 **Настройте клавиши под себя.** В `F8 → Настройки → Горячие клавиши` выберите одно из десяти действий и нажмите нужную клавишу. Подойдут буквы, цифры, функциональные клавиши, стрелки и ряд знаков. Можно удерживать Ctrl, Alt и Shift. Срабатывает только точное сочетание. Esc отменяет ввод, Backspace или Delete снимает назначение, но у панели всегда остаётся клавиша. Сброс клавиш не меняет остальные настройки. Изменения сразу сохраняются локально в `BepInEx/config/SmartCompanions_Rules.txt`. Ниже указаны клавиши по умолчанию. При установленном AVO клавиша F6 закреплена за ним. Если сочетание занято игрой или другим модом, выберите свободное.
 
@@ -38,7 +40,7 @@
 ## Установка и управление
 
 1. Установите сторонний [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) (BepInEx 6 IL2CPP / ZedModsLoader, не разработка druidqwerty). По инструкции загрузчика один раз запустите `install.cmd`.
-2. Подпишитесь на [Smart Companions](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) **или** распакуйте папку `Mods` из `ZedZoneSmartCompanions-3.3.0.zip` в каталог игры. Не оставляйте старую вторую копию.
+2. Закройте игру и распакуйте папку `Mods` из `ZedZoneSmartCompanions-3.3.0.zip` в каталог игры. Замените прежнюю ручную установку. При переходе с Мастерской сначала отпишитесь от старой версии Smart Companions. Загрузчик оставьте установленным.
 3. Запускайте игру через Steam. После патча дождитесь обновления библиотек. Признак успешной загрузки в `BepInEx/LogOutput.log` — `[SelfVerify] PASS v3.3.0`. Если заметили ошибку, в «Настройках» есть журнал событий и «Метка бага». Перед отправкой просмотрите лог.
 
 <details>

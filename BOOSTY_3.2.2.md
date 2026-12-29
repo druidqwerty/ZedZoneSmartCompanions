@@ -4,6 +4,8 @@ Title / Заголовок: ZED ZONE: Smart Companions — Tactical AI, Base Sor
 
 Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: [support on Boosty](https://boosty.to/lrgpp).
 
+**Download 3.3.0 from GitHub.** The Steam Workshop version is still 3.2.4. To use the new equipment button and key editor, extract the ZIP’s `Mods` folder into ZED ZONE while the game is closed. Keep only one copy of the mod.
+
 **Getting started**
 
 - **Squad:** Open `F8` and choose a doctrine, formation or garrison post. Give each companion a role. `Alt+1/2/3` switches orders between everyone, Alpha and Bravo. Press `?` in the panel for a quick guide.
@@ -18,16 +20,18 @@ Free and open source. The code is written by an AI; the direction, the testing a
 - Install the third-party [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) and follow its setup instructions. It is not made by druidqwerty.
 - Use version 3.3.0 on all co-op machines. The host role was tested offline, not with two connected PCs. English, Russian and Simplified Chinese are supported.
 
-**Save-Guard:** Safe to add to an existing save. Back up first. Before removing, cancel jobs, wait for carriers to finish, return to the vanilla squad limit, save and quit. Unsubscribe after exiting. Earlier transfers, repairs and gear changes are not undone.
+**Save-Guard:** Safe to add to an existing save. Back up first. Before removing, cancel jobs, wait for carriers to finish, return to the vanilla squad limit, save and quit. After exiting unsubscribe, or remove the manually installed SmartCompanions folder. Earlier transfers, repairs and gear changes are not undone.
 
-- Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312
-- GitHub · source and downloads: https://github.com/druidqwerty/ZedZoneSmartCompanions
+- Steam Workshop · 3.2.4: https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312
+- GitHub · download 3.3.0: https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.3.0
 
 © 2026 druidqwerty. MIT License. Free and open source; AI-assisted code, direction and testing by druid.
 ---
 **ZED ZONE: Smart Companions** позволяет взять одну группу в рейд, а другую оставить охранять лагерь, разбирать припасы и чинить снаряжение. Для ZED ZONE 1.1.5.
 
 Бесплатно, исходники открыты. Код пишет нейросеть, а с меня — постановка задач, тесты и время. Если мод сделал игру лучше: [поддержать на Boosty](https://boosty.to/lrgpp).
+
+**Версия 3.3.0 доступна на GitHub.** В Мастерской Steam пока остаётся 3.2.4. Чтобы пользоваться новой кнопкой экипировки и настройкой клавиш, закройте игру и распакуйте папку `Mods` из архива в каталог ZED ZONE. Оставьте только одну копию мода.
 
 **Как начать**
 
@@ -43,9 +47,9 @@ Free and open source. The code is written by an AI; the direction, the testing a
 - Установите сторонний [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) по его инструкции. Это не разработка druidqwerty.
 - В кооперативе у всех должна быть версия 3.3.0. Роль хоста проверена без сети, игра на двух ПК пока не проверена. Интерфейс на русском, английском и китайском.
 
-**Save-Guard:** Можно установить на текущее сохранение. Сделайте резервную копию. Перед удалением отмените задания, дождитесь завершения переноски, верните отряд к обычному лимиту, сохранитесь и выйдите из игры. После этого можно отписаться. Уже перенесённые вещи, ремонт и смена снаряжения не откатятся.
+**Save-Guard:** Можно установить на текущее сохранение. Сделайте резервную копию. Перед удалением отмените задания, дождитесь завершения переноски, верните отряд к обычному лимиту, сохранитесь и выйдите из игры. После выхода отпишитесь или удалите папку SmartCompanions, если устанавливали вручную. Уже перенесённые вещи, ремонт и смена снаряжения не откатятся.
 
-- Мастерская Steam: https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312
-- GitHub · исходники и загрузки: https://github.com/druidqwerty/ZedZoneSmartCompanions
+- Мастерская Steam · 3.2.4: https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312
+- GitHub · скачать 3.3.0: https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.3.0
 
 © 2026 druidqwerty. Лицензия MIT. Бесплатный открытый мод; код с помощью ИИ, идея и тестирование — druid.

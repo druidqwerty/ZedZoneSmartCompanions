@@ -1,7 +1,7 @@
 # ZED ZONE: Smart Companions — Tactical AI, Base Sorting & Live Chatter
 
 <p align="center"><a href="https://boosty.to/lrgpp"><img src="https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/4b92c3bf277b2d178847398d0fc471a6adf0e85d/docs/banner.png" alt="LrgPP mods on Boosty" width="640"></a></p>
-<p align="center"><em>Enjoy the mod? Support its development on <a href="https://boosty.to/lrgpp">Boosty</a>.</em></p>
+<p align="center"><em>Free and open source. The code is written by an AI; the direction, the testing and the time are mine. If the mod made your game better: <a href="https://boosty.to/lrgpp">support on Boosty</a>.</em></p>
 
 <p align="center"><img src="docs/preview.png" alt="ZED ZONE: Smart Companions cover" width="420"></p>
 
@@ -15,6 +15,8 @@
 ---
 
 ## Smart Companions 3.3.0 · ZED ZONE 1.1.5
+
+**Where to get 3.3.0:** [Download the ZIP on GitHub](https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.3.0). The Steam Workshop page is still on 3.2.4. The new shortcut editor and Equipment button require 3.3.0.
 
 **Set your own shortcuts.** Open `F8 → Settings → Keyboard shortcuts`. Select one of the ten bindings and press a letter, number, function key, navigation key or supported punctuation key. You can hold Ctrl, Alt or Shift together. Only an exact combination fires. Esc cancels capture. Backspace or Delete unbinds an order; the panel must keep a shortcut. Reset shortcuts separately from other settings. Changes are local and immediate, in `BepInEx/config/SmartCompanions_Rules.txt`. Existing controls are the defaults below. AVO reserves F6. The game and other mods keep their own bindings, so choose a free key.
 
@@ -38,7 +40,7 @@
 ## Requirements & Installation
 
 1. Install the third-party [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) (BepInEx 6 IL2CPP / ZedModsLoader; not by druidqwerty). Follow its instructions and run `install.cmd` once.
-2. Subscribe to [Smart Companions](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) **or** extract the `Mods` folder from `ZedZoneSmartCompanions-3.3.0.zip` into the game folder. Do not keep a second outdated copy.
+2. With ZED ZONE closed, extract the `Mods` folder from `ZedZoneSmartCompanions-3.3.0.zip` into the game folder. Replace the previous manual version, or unsubscribe from the older Smart Companions Workshop copy before switching to manual installation. Keep the loader installed.
 3. Start via Steam. After a patch, give the loader time to regenerate its libraries. Check `BepInEx/LogOutput.log` for `[SelfVerify] PASS v3.3.0`. Use the optional event recorder and **Mark Bug** in Settings to help reproduce problems. Review logs before sharing them.
 
 ## Building from source

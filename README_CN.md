@@ -1,7 +1,7 @@
 # ZED ZONE: Smart Companions — 智能队友、基地分类整理与 1,215 条实时互动语录
 
 <p align="center"><a href="https://boosty.to/lrgpp"><img src="https://raw.githubusercontent.com/druidqwerty/ZedZoneSmartCompanions/4b92c3bf277b2d178847398d0fc471a6adf0e85d/docs/banner-zh.png" alt="LrgPP mods on Boosty" width="640"></a></p>
-<p align="center"><em>喜欢这个模组吗？欢迎在 <a href="https://boosty.to/lrgpp">Boosty</a> 上支持开发。</em></p>
+<p align="center"><em>免费开源。代码由 AI 编写，方向、测试和时间由我负责。如果这个模组让你的游戏体验更好：<a href="https://boosty.to/lrgpp">在 Boosty 支持开发</a>。</em></p>
 
 <p align="center"><img src="docs/preview.png" alt="ZED ZONE: Smart Companions cover" width="420"></p>
 
@@ -15,6 +15,8 @@
 ---
 
 ## 智能队友 3.3.0 · ZED ZONE 1.1.5
+
+**获取 3.3.0：** 请在 [GitHub 下载 ZIP](https://github.com/druidqwerty/ZedZoneSmartCompanions/releases/tag/v3.3.0)。Steam 创意工坊仍为 3.2.4。快捷键设置和装备按钮需要 3.3.0。
 
 **自定义快捷键。** 打开 `F8 → 设置 → 快捷键`，选择 10 个操作之一，再按下新键。支持字母、数字、功能键、方向键和部分符号键，可组合 Ctrl、Alt、Shift。仅在组合完全匹配时触发。Esc 取消，Backspace 或 Delete 解除绑定；队伍面板必须保留快捷键。可单独重置按键，不改变其他设置。修改立即保存至本机的 `BepInEx/config/SmartCompanions_Rules.txt`。下文列出默认按键。检测到 AVO 时 F6 由 AVO 使用。如果与游戏或其他模组冲突，请选择空闲按键。
 
@@ -38,7 +40,7 @@
 ## 安装与快捷键
 
 1. 安装第三方前置 [ZED ZONE Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258)（BepInEx 6 IL2CPP / ZedModsLoader，并非 druidqwerty 制作），按说明运行一次 `install.cmd`。
-2. 订阅 [Smart Companions](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312)，或将 `ZedZoneSmartCompanions-3.3.0.zip` 中的 `Mods` 文件夹解压到游戏目录。请勿重复安装。
+2. 退出游戏，将 `ZedZoneSmartCompanions-3.3.0.zip` 中的 `Mods` 文件夹解压到游戏目录，替换之前手动安装的版本。如果从创意工坊改为手动安装，请先取消订阅旧版智能队友，保留模组加载器。
 3. 从 Steam 启动游戏。更新后请等待加载器重新生成所需文件。在 `BepInEx/LogOutput.log` 中查看 `[SelfVerify] PASS v3.3.0`。可在「设置」中开启事件日志并点击「标记 Bug」，分享前请先检查日志。
 
 <details>

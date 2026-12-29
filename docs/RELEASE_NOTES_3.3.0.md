@@ -8,7 +8,7 @@
 - Order messages no longer disappear under the mini-HUD. The mod's overlay gets out of the way while equipping a companion. Highest-rank cards show earned XP without an obsolete next threshold.
 - Co-op: downed updates distinguish the NPC GUID from its character ID, tolerate late replicas and distinguish expiry from recovery. The host checks the actual rescuer, distance (4.6 m), floor and native downed state. A repeated request cannot top up a standing ally. Use 3.3.0 on both ends. **Offline host-role testing is not a two-PC playtest.** The original instant-death report with a connected guest is not confirmed resolved.
 
-**Install:** Follow the [Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) instructions, then subscribe on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) or extract the ZIP's `Mods` folder into ZED ZONE. Do not install twice. **Save-Guard:** Existing saves are supported. Back up first. Before removing, cancel jobs, finish deliveries, return to the vanilla squad limit, save and exit. Past item transfers and repairs remain.
+**Install:** Follow the [Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) instructions, then extract the ZIP's `Mods` folder into ZED ZONE. [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) is still on 3.2.4. Use the GitHub ZIP for 3.3.0 and keep only one copy of the mod. **Save-Guard:** Existing saves are supported. Back up first. Before removing, cancel jobs, finish deliveries, return to the vanilla squad limit, save and exit. Past item transfers and repairs remain.
 
 [Verification report](https://github.com/druidqwerty/ZedZoneSmartCompanions/blob/v3.3.0/docs/verification-3.3.0.md) · [Rebuild and verify provenance](https://github.com/druidqwerty/ZedZoneSmartCompanions/blob/v3.3.0/docs/BUILD_CI.md) · [Feedback](https://steamcommunity.com/sharedfiles/filedetails/discussions/3836613312)
 
@@ -26,7 +26,7 @@
 - Мини-панель больше не закрывает сообщения о приказах. Во время смены экипировки интерфейс мода скрывается. У бойцов высшего ранга отображается накопленный опыт без следующего порога.
 - В кооперативе исправлено сопоставление раненого с персонажем, который появился у клиента позже. Истечение времени помощи отделено от успешного подъёма. Хост проверяет спасателя, расстояние (до 4,6 м), этаж и состояние бойца. Повторный запрос не лечит уже вставшего напарника. У всех игроков должна быть версия 3.3.0. **Роль хоста проверена без сети, не на двух ПК.** Жалобу на мгновенную смерть при подключении друга пока нельзя считать закрытой.
 
-**Установка:** Выполните инструкцию [Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258), затем подпишитесь в [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) или распакуйте папку `Mods` из архива в каталог игры. Не ставьте обе копии. **Save-Guard:** Новая игра не нужна. Сделайте резервную копию. Перед удалением отмените задания, дождитесь завершения переноски, верните отряд к обычному лимиту, сохранитесь и выйдите из игры. Ремонт и перемещение вещей не откатятся.
+**Установка:** Выполните инструкцию [Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258), затем распакуйте папку `Mods` из архива в каталог игры. В [Мастерской Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) пока остаётся 3.2.4. Для версии 3.3.0 используйте ZIP с GitHub. Не ставьте обе копии. **Save-Guard:** Новая игра не нужна. Сделайте резервную копию. Перед удалением отмените задания, дождитесь завершения переноски, верните отряд к обычному лимиту, сохранитесь и выйдите из игры. Ремонт и перемещение вещей не откатятся.
 
 [Отчёт о проверках](https://github.com/druidqwerty/ZedZoneSmartCompanions/blob/v3.3.0/docs/verification-3.3.0.md) · [Воспроизводимая сборка](https://github.com/druidqwerty/ZedZoneSmartCompanions/blob/v3.3.0/docs/BUILD_CI.md) · [Обсуждения](https://steamcommunity.com/sharedfiles/filedetails/discussions/3836613312)
 
@@ -42,7 +42,7 @@
 - 放生宠物后不再由人类队友逻辑恢复主人。护送、乘车和喂食前检查归属。小队栏不再遮挡提示，原生装备界面打开时隐藏模组界面。
 - 联机倒地状态支持稍后出现的队友，区分超时死亡和成功救起。主机检查施救者、楼层、距离（4.6 米内）和实际倒地状态，重复请求不会额外回血。双方需使用 3.3.0。**仅进行了离线主机角色测试，未进行双机联机实测。** 好友加入后队友立即死亡的原始反馈仍待确认。
 
-**安装：** 按照 [Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) 的说明进行安装，再订阅 [Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) 或解压 ZIP 中的 `Mods` 文件夹到游戏目录。不要重复安装。**Save-Guard：** 兼容已有存档，请先备份。卸载前取消任务，等待搬运完成，恢复原版队伍人数上限，保存并退出游戏。已完成的物资移动和维修不会回退。
+**安装：** 按照 [Code Mod Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3834614258) 的说明进行安装，再解压 ZIP 中的 `Mods` 文件夹到游戏目录。[Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3836613312) 仍为 3.2.4。请使用 GitHub 的 ZIP 安装 3.3.0，不要重复安装。**Save-Guard：** 兼容已有存档，请先备份。卸载前取消任务，等待搬运完成，恢复原版队伍人数上限，保存并退出游戏。已完成的物资移动和维修不会回退。
 
 [测试报告](https://github.com/druidqwerty/ZedZoneSmartCompanions/blob/v3.3.0/docs/verification-3.3.0.md) · [公开构建](https://github.com/druidqwerty/ZedZoneSmartCompanions/blob/v3.3.0/docs/BUILD_CI.md)
 
